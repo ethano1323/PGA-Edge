@@ -1,0 +1,168 @@
+course_id,course_name,tz,last_season,lat,lon,par,yards
+004,Torrey Pines Golf Course (South Course),America/Los_Angeles,2026,32.9,-117.252,72.0,7578.75
+005,Pebble Beach Golf Links,America/Los_Angeles,2026,36.568,-121.95,72.0,6884.25
+006,Waialae Country Club,Pacific/Honolulu,2026,21.273,-157.776,70.0,7027.25
+008,Trump National Doral - Blue Monster Course,America/New_York,2026,25.813,-80.338,72.0,7440.5
+009,Arnold Palmer's Bay Hill Club & Lodge,America/New_York,2026,28.461,-81.507,72.0,7330.5
+011,TPC Sawgrass - THE PLAYERS Stadium Course,America/New_York,2026,30.198,-81.394,72.0,7116.0
+012,Harbour Town Golf Links,America/New_York,2026,32.137,-80.812,71.0,6941.75
+014,Augusta National Golf Club,America/New_York,2026,33.503,-82.022,72.0,7545.0
+019,TPC Four Seasons Resort,America/Chicago,2017,,,70.0,6953.75
+021,Colonial Country Club,America/Chicago,2026,32.716,-97.367,70.0,7002.25
+023,Muirfield Village Golf Club,America/New_York,2026,40.12,-83.17,72.0,7299.5
+024,Congressional CC (Blue),America/New_York,2016,,,71.0,7423.75
+032,Glen Abbey GC,America/Toronto,2018,,,72.0,7201.5
+036,Firestone CC (South),America/New_York,2018,,,70.0,7329.75
+043,The Los Angeles Country Club (North Course),America/Los_Angeles,2023,34.067,-118.427,70.0,7329.0
+045,Magnolia GC,America/New_York,2012,,,72.0,7282.5
+100,Chambers Bay GC 2,America/Los_Angeles,2015,,,70.0,7593.0
+104,Torrey Pines Golf Course (North Course),America/Los_Angeles,2026,32.904,-117.246,72.0,7258.0
+145,Palm GC,America/New_York,2012,,,72.0,7011.0
+185,Austin Country Club,America/Chicago,2023,30.345,-97.795,,
+202,La Quinta Country Club,America/Los_Angeles,2026,33.701,-116.302,72.0,7060.0
+205,Spyglass Hill Golf Course,America/Los_Angeles,2026,36.584,-121.952,72.0,6953.0
+231,Sea Island Golf Club (Plantation Course),America/New_York,2019,,,72.0,7058.0
+232,Albany,America/New_York,2026,25.009,-77.507,,
+233,Nicklaus Tournament Course,America/Los_Angeles,2026,33.643,-116.27,72.0,7159.0
+235,Eagle Point Golf Club,America/New_York,2017,,,72.0,7287.5
+236,Erin Hills,America/Chicago,2017,,,72.0,7774.5
+237,TPC Potomac at Avenel Farm,America/New_York,2022,39.017,-77.205,70.0,7078.5
+238,Glen Oaks Club,America/New_York,2017,,,70.0,7231.0
+240,Club de Golf Chapultepec,America/Mexico_City,2020,,,71.0,7277.0
+241,Quail Hollow Club,America/New_York,2025,35.112,-80.849,71.0,7556.5
+242,Nine Bridges,Asia/Seoul,2020,,,72.0,7196.0
+243,Trinity Forest Golf Club,America/Chicago,2019,,,71.0,7140.0
+244,Puntacana Resort & Club (Corales Golf Course),America/New_York,2026,18.464,-68.378,72.0,7670.0
+250,Le Golf National,Europe/Paris,2024,48.754,2.075,,
+348,Medinah CC (No. 3),America/Chicago,2026,41.965,-88.044,72.0,7471.0
+379,The Philadelphia Cricket Club (Wissahickon Course),America/New_York,2025,40.096,-75.235,70.0,7111.0
+406,Castle Pines Golf Club,America/Denver,2024,39.452,-104.9,72.0,7984.5
+436,The Royal Montreal GC,America/New_York,2024,45.495,-73.89,,
+445,Monterey Peninsula CC,America/Los_Angeles,2013,,,72.0,6838.0
+463,Sherwood CC,America/Los_Angeles,2014,,,,
+500,The Riviera Country Club,America/Los_Angeles,2026,34.05,-118.502,71.0,7247.0
+503,TPC River Highlands,America/New_York,2026,41.592,-72.663,70.0,6808.25
+505,Cherry Hills CC,America/Denver,2014,,,70.0,7250.5
+510,TPC Scottsdale (Stadium Course),America/Phoenix,2026,33.641,-111.913,71.0,7271.0
+513,TPC Southwind,America/Chicago,2026,35.073,-89.789,70.0,7076.25
+514,Oak Hill Country Club - East Course,America/New_York,2023,43.115,-77.524,70.0,7309.75
+527,Crooked Stick GC,America/New_York,2016,,,72.0,7401.5
+528,Pinehurst Resort & Country Club (Course No. 2),America/New_York,2024,35.19,-79.468,70.0,7512.75
+534,Bellerive CC,America/Chicago,2018,,,70.0,7270.5
+538,TPC Summerlin,America/Los_Angeles,2024,36.192,-115.302,71.0,7084.75
+541,Royal Birkdale Golf Club,Europe/London,2026,53.622,-3.03,70.0,7223.0
+552,Silverado Resort (North Course),America/Los_Angeles,2023,38.351,-122.27,72.0,7092.0
+608,Oakmont Country Club,America/New_York,2025,40.527,-79.828,70.0,7392.0
+609,Annandale GC,America/New_York,2013,,,72.0,7022.75
+611,Southern Hills CC,America/Chicago,2022,36.045,-95.954,70.0,7408.5
+616,Robert Trent Jones GC,America/New_York,2015,,,71.0,7270.0
+618,Shinnecock Hills Golf Club,America/New_York,2026,40.89,-72.442,70.0,7393.5
+642,Royal Montreal GC (Blue),America/New_York,2014,,,70.0,7050.75
+649,PGA West (Palmer),America/Los_Angeles,2015,,,72.0,6867.75
+654,The Country Club,America/New_York,2022,42.312,-71.148,70.0,6466.5
+656,Plantation Course at Kapalua,Pacific/Honolulu,2025,21.0,-156.649,73.0,7440.25
+658,Carnoustie GC,Europe/London,2018,,,71.0,
+665,Innisbrook Resort and Golf Club - Copperhead Course,America/New_York,2026,28.103,-82.753,71.0,7107.25
+666,Pebble Beach Golf Links,America/Los_Angeles,2019,,,71.0,7056.25
+668,St. Andrews GC (Old Course),Europe/London,2022,56.343,-2.803,72.0,7313.0
+669,TPC Deere Run,America/Chicago,2026,41.498,-90.398,71.0,7118.25
+671,Valhalla Golf Club,America/New_York,2024,38.248,-85.483,71.0,7514.25
+678,Tiburón Golf Course,America/New_York,2023,26.267,-81.778,,
+679,Bellerive Country Club,America/Chicago,2026,38.629,-90.471,70.0,7335.0
+688,East Lake Golf Club,America/New_York,2026,33.746,-84.307,70.0,7271.5
+689,Bethpage State Park (Black),America/New_York,2025,40.746,-73.457,71.0,7345.375
+694,Hamilton G&CC,Unknown,2012,,,70.0,6831.5
+697,Ocean Course at Kiawah Island,America/New_York,2021,,,72.0,7643.0
+698,Quail Hollow Club,America/New_York,2016,,,72.0,7401.75
+700,TPC Boston,America/New_York,2020,,,71.0,7168.0
+702,Jack Nicklaus (Tournament),America/New_York,2012,,,,
+704,Pete Dye Stadium Course,America/Los_Angeles,2026,33.646,-116.284,72.0,7119.25
+706,Whistling Straits,America/Chicago,2015,,,72.0,7340.75
+709,Royal Troon,Europe/London,2024,55.531,-4.645,71.0,7385.0
+714,TPC Louisiana,America/Chicago,2026,29.903,-90.193,,
+715,Baltusrol GC,America/New_York,2016,,,70.0,7278.75
+724,Royal Liverpool,Europe/London,2014,,,72.0,
+729,GC of Houston,America/Chicago,2020,,,72.0,7287.25
+733,El Camaleón Golf Course at Mayakoba,America/Cancun,2023,20.69,-87.03,71.0,6987.0
+734,PGA National Resort (The Champion),America/New_York,2023,26.831,-80.135,70.0,7013.0
+737,Mission Hills GC (Olazabal),Asia/Shanghai,2012,,,,
+742,Grand Reserve Golf Club,America/Puerto_Rico,2024,18.38,-65.795,72.0,7506.0
+744,Torrey Pines (South),America/Los_Angeles,2021,,,71.0,8571.75
+745,Ridgewood CC,America/New_York,2014,,,71.0,7243.75
+746,The Country Club of Jackson,America/Chicago,2025,32.403,-90.123,72.0,7236.25
+752,Sedgefield Country Club,America/New_York,2026,36.022,-79.859,70.0,6962.75
+754,Isleworth G&CC,America/New_York,2015,,,,
+762,Liberty National GC,America/New_York,2013,,,71.0,7158.5
+763,PGA West (Nicklaus),America/Los_Angeles,2015,,,72.0,6924.0
+765,Port Royal Golf Course,Atlantic/Bermuda,2026,32.256,-64.866,71.0,6828.0
+766,Sheshan International GC,Asia/Shanghai,2020,,,72.0,7261.0
+769,Monterey Peninsula Country Club (Shore Course),America/Los_Angeles,2023,36.596,-121.957,71.0,6934.0
+770,TPC San Antonio - The Oaks Course,America/Chicago,2026,29.643,-98.427,72.0,7291.5
+771,The Old White TPC,America/New_York,2020,,,70.0,7112.0
+772,St. George's G&CC,America/Toronto,2022,43.665,-79.522,70.0,7024.5
+773,Aronimink Golf Club,America/New_York,2026,39.982,-75.393,70.0,7223.0
+775,CordeValle GC,America/Los_Angeles,2014,,,71.0,7191.75
+776,Sea Island Golf Club - Seaside Course,America/New_York,2026,31.155,-81.391,70.0,6894.25
+777,The Mines Resort & GC,Asia/Kuala_Lumpur,2012,,,71.0,6909.0
+778,Royal St. George's GC,Europe/London,2021,,,70.0,7189.0
+781,Plainfield CC,America/New_York,2015,,,70.0,6791.25
+789,Conway Farms GC,America/Chicago,2017,,,71.0,6988.25
+800,TPC Kuala Lumpur,Asia/Kuala_Lumpur,2019,,,72.0,7005.0
+818,Chambers Bay GC,America/Los_Angeles,2015,,,70.0,7710.0
+819,RTJ Trail (Grand National),America/Chicago,2017,,,71.0,7159.25
+822,TPC Four Seasons Resort,America/Chicago,2015,,,69.0,6864.0
+823,Keene Trace Golf Club,America/New_York,2018,,,72.0,7160.0
+872,Quail Hollow Club,America/New_York,2026,35.112,-80.849,71.0,7425.5
+873,Ridgewood CC,America/New_York,2018,,,71.0,7303.75
+874,Hamilton Golf & Country Club,America/New_York,2024,43.222,-79.951,70.0,7021.75
+875,ACCORDIA GOLF Narashino Country Club,Asia/Tokyo,2024,35.77,140.15,70.0,7079.0
+876,Detroit Golf Club,America/New_York,2025,42.426,-83.151,72.0,7330.75
+878,Shadow Creek Golf Course,America/Los_Angeles,2021,,,72.0,7376.5
+880,Bethpage State Park BK Course,America/New_York,2019,,,70.0,7372.0
+881,Sherwood Country Club,America/Los_Angeles,2021,,,72.0,6965.5
+882,Caves Valley Golf Club,America/New_York,2025,39.448,-76.786,72.0,7407.25
+883,TPC Twin Cities,America/Chicago,2026,45.177,-93.248,71.0,7252.5
+884,Keene Trace Golf Club (Champion Trace),America/New_York,2024,37.917,-84.57,72.0,7165.25
+885,Royal Portrush Golf Club,Europe/London,2025,55.202,-6.638,71.0,7381.0
+886,Liberty National Golf Club,America/New_York,2021,,,71.0,7192.0
+889,Sea Island Golf Club - Plantation Course,America/New_York,2026,31.16,-81.388,72.0,7060.0
+890,Tahoe Mountain Club (Old Greenwood),America/Los_Angeles,2023,39.338,-120.137,,
+891,Winged Foot Golf Club,America/New_York,2021,,,70.0,7631.5
+893,Muirfield Village Golf Club,America/New_York,2020,,,72.0,7316.75
+894,TPC Craig Ranch,America/Chicago,2022,33.13,-96.704,72.0,7242.75
+895,TPC Harding Park,America/Los_Angeles,2020,,,70.0,7176.0
+896,Olympia Fields Country Club (North Course),America/Chicago,2023,41.515,-87.693,70.0,7281.25
+897,Memorial Park Golf Course,America/Chicago,2026,29.763,-95.432,70.0,7125.0
+898,The Concession Golf Club,America/New_York,2021,,,72.0,7399.75
+899,The Summit Club,America/Los_Angeles,2022,36.175,-115.329,72.0,7383.5
+901,Wilmington Country Club,America/New_York,2022,39.775,-75.59,71.0,7408.75
+902,Congaree Golf Club,America/New_York,2023,32.455,-80.928,71.0,7340.75
+905,,America/New_York,2021,,,72.0,
+906,,America/Dominica,2021,,,72.0,7666.0
+908,Oakdale Golf & Country Club,America/Toronto,2023,43.739,-79.528,72.0,7234.0
+918,Marco Simone Golf & Country Club,Europe/Paris,2023,41.954,12.663,,
+919,El Cardonal at Diamante,America/Phoenix,2026,22.93,-109.98,72.0,7452.0
+920,Tiburón Golf Club,America/New_York,2026,26.267,-81.778,,
+921,TPC Craig Ranch,America/Chicago,2025,33.13,-96.704,71.0,7277.0
+922,Dye's Valley Course,America/New_York,2026,30.2,-81.39,,
+923,Royal Liverpool,Europe/London,2023,53.383,-3.184,71.0,7137.5
+925,Dunes Golf and Beach Club,America/New_York,2026,33.725,-78.835,71.0,7200.25
+926,Silverado Resort (North Course),America/Los_Angeles,2025,38.351,-122.27,72.0,7115.75
+927,Sawgrass Country Club,America/New_York,2026,30.183,-81.38,,
+928,PGA National - Champion Course,America/New_York,2026,26.831,-80.135,71.0,7099.0
+930,Black Desert Resort,America/Denver,2026,37.17,-113.68,71.0,7293.75
+931,Tahoe Mountain Club (Old Greenwood),America/Los_Angeles,2025,39.338,-120.137,,
+933,East Lake Golf Club,America/New_York,2024,33.746,-84.307,71.0,7258.0
+934,Hurstbourne Country Club,America/New_York,2026,38.243,-85.583,70.0,7062.0
+935,TPC Toronto at Osprey Valley - North Course,America/New_York,2026,43.877,-80.048,70.0,7180.75
+936,Yokohama Country Club,Asia/Tokyo,2026,35.45,139.54,71.0,7211.75
+939,Torrey Pines Golf Course (South Course),America/Los_Angeles,2025,32.9,-117.252,72.0,7602.75
+940,Grand Reserve Golf Club,America/Puerto_Rico,2026,18.38,-65.795,72.0,7506.0
+942,The Cliffs at Walnut Cove,America/New_York,2026,35.454,-82.586,71.0,7122.0
+943,Fazio Canyons Course - Omni Barton Creek Resort & Spa,America/Chicago,2026,30.29,-97.86,72.0,7346.5
+944,TPC Craig Ranch,America/Chicago,2026,33.13,-96.704,71.0,7270.25
+945,The Renaissance Club,Europe/London,2026,56.05,-2.81,70.0,7113.25
+947,Detroit Golf Club,America/New_York,2026,42.426,-83.151,70.0,7272.5
+951,Vidanta Vallarta,America/Mexico_City,2026,20.7,-105.29,71.0,7210.5
+977,The Renaissance Club,Europe/London,2025,56.05,-2.81,70.0,7170.25
+978,Vidanta Vallarta,America/Chicago,2025,20.7,-105.29,71.0,7339.0
