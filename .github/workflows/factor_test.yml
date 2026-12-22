@@ -24,8 +24,12 @@ jobs:
         run: python scripts/model.py
       - name: 6. Price markets
         run: python scripts/simulate.py
-      - name: 7. Rankings and report
-        run: python scripts/rankings.py && python scripts/report.py
+      - name: 7. Weather, injury, grass
+        run: python scripts/extras.py
+      - name: 8. LIV and DP World
+        run: python scripts/tours.py
+      - name: 9. Rankings and reports
+        run: python scripts/rankings.py && python scripts/report.py && python scripts/report_extras.py
       - name: Save results
         run: |
           git config user.name "pga-bot"
