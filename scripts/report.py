@@ -49,8 +49,8 @@ def main():
     for q in p.itertuples():
         L.append(f"| {q.rank} | {q.player} | {q.total:+.2f} | {q.long_run:+.2f} | {q.form:+.2f} | {q.driving_trend:+.2f} | {q.putting_fade:+.2f} |")
     L += ["", "## Limits", "",
-          "- Only PGA Tour events and majors are rated. LIV, DP World and Korn Ferry results are missing, so those golfers are less certain.",
-          "- Weather forecasts, injuries and grass type were not tested.",
+          "- The factor tests above use PGA Tour events and majors only. The rankings also use LIV and DP World rounds. Korn Ferry is missing.",
+          "- Weather, injuries, grass type, LIV and DP World: see `extras_report.md`.",
           "- Fit rounds before 2012 have no strokes gained by category; majors and some events since then don't either.",
           "- Entry into the final model used a stricter bar (z 2.6 on 2014-19) than RULES.md, because 22 factors were searched at once. Distance on long courses met the original bar but not this one."]
     (REPORTS / "factor_report.md").write_text("\n".join(L) + "\n"); print("\n".join(L))

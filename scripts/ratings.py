@@ -23,8 +23,12 @@ def load():
 
 
 def walk(r, P=DEFAULT, light=False, last_year=2026):
+    """Rows with ext=True (LIV, DP World) feed the ratings but are never scored or used for course factors."""
+    if "ext" not in r:
+        r = r.assign(ext=False)
     r = r[r.year <= last_year]
     r = r.reset_index(drop=True)
+    ext = r.ext.values.astype(bool)
     days = (r.start_date - pd.Timestamp("2000-01-01")).dt.days.values.astype(float)
     pid, pidx = pd.factorize(r.player_id)
     rnd = r["round"].values
@@ -49,16 +53,16 @@ def walk(r, P=DEFAULT, light=False, last_year=2026):
         for p in up:
             h = hist.get(p)
             if p not in prior:
-                prior[p] = 0.0 if r.year.values[a] == first_year else P.m
+                prior[p] = 0.0 if r.year.values[a] == first_year else (P.get("mx", P.m) if ext[a] else P.m)
             if h is None:
-                feat[p] = dict(rating=prior[p], strength=prior[p], n=0.0, n_all=0, thin=1.0)
+                feat[p] = dict(rating=prior[p], strength=prior[p], n=0.0, n_all=0, n_tot=0, thin=1.0)
                 continue
             d = np.concatenate(h["d"]); y = np.concatenate(h["y"])
             w = 0.5 ** ((t0 - d) / P.H)
             W = w.sum()
             rt = (w @ y + P.k * prior[p]) / (W + P.k)
             # strength (light shrinkage) sets how hard the field is; rating (more shrinkage) makes the prediction
-            f = dict(rating=rt, strength=(w @ y + P.kf * prior[p]) / (W + P.kf), n=W, n_all=len(y), thin=10 / (10 + W))
+            f = dict(n_tot=len(y), rating=rt, strength=(w @ y + P.kf * prior[p]) / (W + P.kf), n=W, n_all=len(y), thin=10 / (10 + W))
             if not light:
                 res = y - rt
                 age = np.arange(len(y))[::-1]
@@ -102,7 +106,7 @@ def walk(r, P=DEFAULT, light=False, last_year=2026):
         seen = {}
         for ii, i in enumerate(idx):
             p = ps[ii]
-            if p in seen:
+            if p in seen or ext[a]:
                 continue
             seen[p] = 1
             c = course[i]
@@ -129,8 +133,8 @@ def walk(r, P=DEFAULT, light=False, last_year=2026):
         for s0, s1 in zip(cut[:-1], cut[1:]):
             o = order[s0:s1]
             p = sp[s0]
-            h = hist.setdefault(p, dict(d=[], y=[], x=[]))
-            h["d"].append(days[idx[o]]); h["y"].append(adj[o])
+            h = hist.setdefault(p, dict(d=[], y=[], x=[], e=[]))
+            h["d"].append(days[idx[o]]); h["y"].append(adj[o]); h["e"].append(ext[idx[o]])
             if not light:
                 h["x"].append(xadj[o])
         if not light:

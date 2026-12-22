@@ -2,6 +2,11 @@
 import sys, time, urllib.request
 from common import RAW, SEASONS, SHOT_SEASONS, BASE
 
+# LIV / DP World rounds (from ESPN) and hourly weather history (from Open-Meteo), collected by a public repo
+X = "https://raw.githubusercontent.com/jobro329/golf-ext-data/HEAD/data/"
+EXT = {"rounds_ext.csv": X + "rounds_ext.csv", "weather_history.csv": X + "weather/history_hourly.csv"}
+
+
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
     want = [f"holes/holes_{y}" for y in SEASONS] + ["ids/event_ids", "ids/player_ids"]
@@ -19,7 +24,13 @@ def main():
                 err = e; time.sleep(5 * (k + 1))
         else:
             sys.exit(f"STOPPED: could not download {w}.rds ({err}). Run the workflow again.")
-    print("all files present:", len(want))
+    for name, url in EXT.items():
+        if not (RAW / name).exists():
+            try:
+                urllib.request.urlretrieve(url, RAW / name); print("got", name)
+            except Exception as e:
+                sys.exit(f"STOPPED: {name} is not available ({e}). The repo that hosts it may have moved; send Claude this line.")
+    print("all files present:", len(want) + len(EXT))
 
 if __name__ == "__main__":
     main()
