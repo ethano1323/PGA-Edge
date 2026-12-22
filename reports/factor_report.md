@@ -85,35 +85,35 @@ Tournament pairs are neighbors by long-run skill (every golfer vs. the next thre
 
 | # | Golfer | Total | Long-run | Form | Driving trend | Putting fade |
 |---|---|---|---|---|---|---|
-| 1 | Scottie Scheffler | +2.58 | +2.55 | +0.10 | +0.00 | -0.08 |
-| 2 | Rory McIlroy | +1.58 | +1.59 | +0.02 | +0.02 | -0.06 |
-| 3 | Tommy Fleetwood | +1.50 | +1.49 | +0.01 | -0.01 | +0.02 |
-| 4 | Xander Schauffele | +1.48 | +1.42 | +0.06 | +0.03 | -0.03 |
-| 5 | Patrick Cantlay | +1.38 | +1.28 | +0.04 | +0.00 | +0.06 |
-| 6 | Russell Henley | +1.34 | +1.33 | +0.08 | +0.05 | -0.12 |
-| 7 | Ludvig Åberg | +1.32 | +1.27 | +0.09 | +0.01 | -0.05 |
-| 8 | Sam Burns | +1.32 | +1.28 | +0.08 | +0.00 | -0.04 |
-| 9 | Cameron Young | +1.26 | +1.12 | +0.02 | +0.06 | +0.07 |
-| 10 | Si Woo Kim | +1.20 | +1.13 | +0.10 | +0.01 | -0.03 |
-| 11 | Chris Gotterup | +1.17 | +0.99 | +0.18 | +0.07 | -0.07 |
-| 12 | Hideki Matsuyama | +1.17 | +1.04 | +0.04 | +0.07 | +0.02 |
-| 13 | Jacob Bridgeman | +1.15 | +0.90 | +0.29 | +0.07 | -0.12 |
-| 14 | Viktor Hovland | +1.10 | +1.06 | +0.13 | +0.02 | -0.11 |
-| 15 | Collin Morikawa | +1.09 | +1.24 | -0.03 | +0.02 | -0.14 |
-| 16 | Matt Fitzpatrick | +1.04 | +1.25 | -0.03 | -0.05 | -0.13 |
-| 17 | Justin Thomas | +1.01 | +0.90 | -0.01 | +0.06 | +0.07 |
-| 18 | Ben Griffin | +1.01 | +0.93 | +0.04 | -0.00 | +0.04 |
-| 19 | Ben James | +0.96 | +0.79 | +0.15 | +0.09 | -0.07 |
-| 20 | Ryan Gerard | +0.95 | +0.85 | +0.19 | +0.03 | -0.12 |
-| 21 | Adam Scott | +0.95 | +0.85 | +0.09 | -0.01 | +0.02 |
-| 22 | J.J. Spaun | +0.88 | +0.84 | +0.03 | +0.01 | +0.00 |
-| 23 | Michael Thorbjornsen | +0.88 | +0.57 | +0.22 | +0.07 | +0.02 |
-| 24 | Maverick McNealy | +0.86 | +0.87 | +0.02 | +0.01 | -0.04 |
-| 25 | Jackson Koivun | +0.85 | +0.72 | +0.12 | +0.03 | -0.03 |
+| 1 | Scottie Scheffler | +2.87 | +2.83 | +0.12 | +0.01 | -0.09 |
+| 2 | Xander Schauffele | +1.78 | +1.71 | +0.07 | +0.04 | -0.03 |
+| 3 | Rory McIlroy | +1.76 | +1.94 | -0.11 | +0.02 | -0.08 |
+| 4 | Joaquín Niemann | +1.70 | +1.54 | +0.25 | +0.07 | -0.15 |
+| 5 | Patrick Cantlay | +1.68 | +1.56 | +0.06 | +0.00 | +0.06 |
+| 6 | Bryson DeChambeau | +1.67 | +1.59 | +0.10 | +0.07 | -0.09 |
+| 7 | Ludvig Åberg | +1.65 | +1.62 | +0.08 | +0.01 | -0.05 |
+| 8 | Tommy Fleetwood | +1.65 | +1.77 | -0.11 | -0.01 | +0.00 |
+| 9 | Russell Henley | +1.63 | +1.61 | +0.09 | +0.06 | -0.12 |
+| 10 | Shane Lowry | +1.63 | +1.40 | +0.15 | +0.03 | +0.06 |
+| 11 | Sam Burns | +1.62 | +1.57 | +0.10 | +0.01 | -0.04 |
+| 12 | Jon Rahm | +1.60 | +1.78 | -0.18 | +0.08 | -0.08 |
+| 13 | Cameron Young | +1.55 | +1.41 | +0.02 | +0.06 | +0.07 |
+| 14 | Si Woo Kim | +1.54 | +1.47 | +0.10 | +0.01 | -0.03 |
+| 15 | Chris Gotterup | +1.49 | +1.29 | +0.20 | +0.08 | -0.07 |
+| 16 | Hideki Matsuyama | +1.48 | +1.35 | +0.05 | +0.07 | +0.01 |
+| 17 | Matt Fitzpatrick | +1.48 | +1.69 | -0.01 | -0.06 | -0.13 |
+| 18 | Jacob Bridgeman | +1.47 | +1.19 | +0.31 | +0.08 | -0.11 |
+| 19 | Eugenio Chacarra | +1.43 | +1.07 | +0.25 | -0.02 | +0.13 |
+| 20 | J.J. Spaun | +1.40 | +1.21 | +0.19 | +0.01 | -0.01 |
+| 21 | Collin Morikawa | +1.39 | +1.52 | -0.02 | +0.03 | -0.14 |
+| 22 | Robert MacIntyre | +1.37 | +1.24 | +0.14 | +0.00 | -0.01 |
+| 23 | Ben Griffin | +1.34 | +1.24 | +0.08 | +0.00 | +0.03 |
+| 24 | Justin Thomas | +1.34 | +1.20 | +0.01 | +0.07 | +0.06 |
+| 25 | Tyrrell Hatton | +1.29 | +1.34 | +0.20 | -0.01 | -0.24 |
 
 ## Limits
 
-- Only PGA Tour events and majors are rated. LIV, DP World and Korn Ferry results are missing, so those golfers are less certain.
-- Weather forecasts, injuries and grass type were not tested.
+- The factor tests above use PGA Tour events and majors only. The rankings also use LIV and DP World rounds. Korn Ferry is missing.
+- Weather, injuries, grass type, LIV and DP World: see `extras_report.md`.
 - Fit rounds before 2012 have no strokes gained by category; majors and some events since then don't either.
 - Entry into the final model used a stricter bar (z 2.6 on 2014-19) than RULES.md, because 22 factors were searched at once. Distance on long courses met the original bar but not this one.
