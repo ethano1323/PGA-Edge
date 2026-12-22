@@ -20,9 +20,9 @@ def read(name):
     return pyreadr.read_r(str(p))[None] if p.exists() else None
 
 
-def holes():
+def holes(seasons):
     out = []
-    for y in SEASONS:
+    for y in seasons:
         h = read(f"holes_{y}")
         if h is None:
             sys.exit(f"STOPPED: holes_{y}.rds is missing. Run fetch.py again.")
@@ -38,13 +38,13 @@ def holes():
     return r
 
 
-def shot_sg():
+def shot_sg(seasons):
     base = pd.read_csv(DATA / "sg_baseline.csv")
     curves = {k: (v.distance.values, v.expected.values) for k, v in base.groupby("lie")}
     keep = ["season", "tournament_id", "player_id", "round", "course_id", "hole", "par", "yardage",
             "hole_score", "stroke", "stroke_type", "from_code", "distance", "distance_remaining", "final_stroke"]
     out = []
-    for y in SHOT_SEASONS:
+    for y in seasons:
         s = read(f"shots_{y}")
         if s is None:
             sys.exit(f"STOPPED: shots_{y}.rds is missing. Run fetch.py again.")
@@ -88,8 +88,8 @@ def shot_sg():
     return d.drop(columns="season")
 
 
-def tees():
-    t = pd.concat([read(f"tee_times_{y}") for y in SHOT_SEASONS], ignore_index=True)
+def tees(seasons):
+    t = pd.concat([read(f"tee_times_{y}") for y in seasons], ignore_index=True)
     t["tee_time"] = pd.to_datetime(t.tee_time, utc=True)
     return t[["tournament_id", "round", "player_id", "tee_time", "start_tee", "course_id", "group"]].drop_duplicates(
         ["tournament_id", "round", "player_id"])
@@ -115,8 +115,8 @@ def add_dates(r):
     return r.drop(columns="start_date").merge(pd.concat(out), on="tournament_id")
 
 
-def main():
-    r = holes()
+def make(seasons=SEASONS, shot_seasons=SHOT_SEASONS):
+    r = holes(seasons)
     ev, pl = read("event_ids"), read("player_ids")
     for d, c in ((ev, "espn_tournament_id"), (pl, "espn_player_id")):
         d[c] = d[c].astype(str)
@@ -128,12 +128,12 @@ def main():
     r = r.merge(pl[["espn_player_id", "pga_player_id"]].drop_duplicates("espn_player_id"),
                 left_on="player_id", right_on="espn_player_id", how="left")
     r["pga_player_id"] = r.pga_player_id.astype(str)
-    t = tees()
+    t = tees(shot_seasons)
     t["player_id"] = t.player_id.astype(str)
     t["round"] = t["round"].astype(int)
     r = r.merge(t.rename(columns={"tournament_id": "pga_tournament_id", "player_id": "pga_player_id"}),
                 on=["pga_tournament_id", "pga_player_id", "round"], how="left")
-    s = shot_sg()
+    s = shot_sg(shot_seasons)
     s["player_id"] = s.player_id.astype(str)
     s["round"] = s["round"].astype(int)
     s = s.rename(columns={"tournament_id": "pga_tournament_id", "player_id": "pga_player_id",
@@ -149,12 +149,17 @@ def main():
     num = ["sg", "score", "par", "sg_ott", "sg_app", "sg_arg", "sg_putt", "drive"]
     r[num] = r[num].astype(float)
     # yardage of the course as set up that week
-    cs = pd.concat([read(f"course_setup_{y}") for y in SHOT_SEASONS], ignore_index=True)
+    cs = pd.concat([read(f"course_setup_{y}") for y in shot_seasons], ignore_index=True)
     yd = cs.groupby(["tournament_id", "round", "course_id"]).yardage.sum().groupby(["tournament_id", "course_id"]).mean()
     r = r.merge(yd.rename("yards").reset_index().rename(columns={"tournament_id": "pga_tournament_id"}),
                 on=["pga_tournament_id", "course_id"], how="left")
     r = add_dates(r)
     r = r.drop(columns=["espn_tournament_id", "espn_player_id", "shot_course", "n"])
+    return r
+
+
+def main():
+    r = make()
     r.to_parquet(DATA / "rounds.parquet", index=False)
     cov = r.groupby("year").agg(events=("tournament_id", "nunique"), rounds=("sg", "size"),
                                 dates=("start_date", lambda x: x.notna().mean()),
