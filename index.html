@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGA Edge</title>
+<style>
+  :root { --bg:#0f1419; --panel:#171e26; --line:#26303b; --text:#e6edf3; --mute:#8b98a5; --green:#3fb950; --red:#f85149; --amber:#d29922; --blue:#58a6ff; --btn:#1f6feb; --chip:#1f2a35; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f8fa; --panel:#fff; --line:#d8dee4; --text:#1f2328; --mute:#59636e; --chip:#eef1f4; --green:#1a7f37; --red:#cf222e; --amber:#9a6700; --blue:#0969da; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:14px 16px 0; max-width:1000px; margin:auto; }
+  h1 { font-size:20px; margin:0 0 2px; } h2 { font-size:16px; margin:22px 0 8px; } .sub { color:var(--mute); font-size:13px; }
+  nav { display:flex; gap:4px; overflow-x:auto; margin-top:12px; border-bottom:1px solid var(--line); }
+  nav button { background:none; border:0; color:var(--mute); padding:9px 12px; font:inherit; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--text); border-bottom-color:var(--blue); }
+  main { max-width:1000px; margin:auto; padding:14px 16px 60px; }
+  .card { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline; }
+  .big { font-size:18px; font-weight:650; } .mute { color:var(--mute); font-size:13px; }
+  .chip { display:inline-block; background:var(--chip); border-radius:999px; padding:1px 9px; font-size:12px; margin:4px 4px 0 0; }
+  .tag { font-size:11px; font-weight:700; padding:2px 7px; border-radius:5px; white-space:nowrap; }
+  .tag.play { background:rgba(63,185,80,.18); color:var(--green); } .tag.log { background:rgba(210,153,34,.18); color:var(--amber); } .tag.pass { background:var(--chip); color:var(--mute); }
+  .W,.pos { color:var(--green); } .L,.neg { color:var(--red); } .W,.L { font-weight:600; } .warn { color:var(--amber); }
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--mute); font-weight:500; font-size:12px; white-space:nowrap; }
+  td.n, th.n { text-align:right; } .scroll { overflow-x:auto; }
+  .btn { background:var(--chip); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .btn.pri { background:var(--btn); color:#fff; border-color:var(--btn); } .btn.on { border-color:var(--blue); color:var(--blue); }
+  .btns { margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; }
+  input, select, textarea { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:8px 9px; font:inherit; width:100%; }
+  label { display:block; margin:10px 0 4px; font-size:13px; color:var(--mute); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; } .pair { display:grid; grid-template-columns:1fr 96px; gap:8px; margin-top:8px; }
+  .stat { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:10px 12px; } .stat .v { font-size:20px; font-weight:650; } .stat .k { color:var(--mute); font-size:12px; }
+  .empty { color:var(--mute); padding:20px 4px; } .hide { display:none; }
+  code { background:var(--chip); padding:1px 5px; border-radius:4px; font-size:13px; } summary { cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⛳ PGA Edge</h1><div class="sub" id="updated">Loading…</div>
+  <nav id="tabs"><button data-t="lines" class="on">Check lines</button><button data-t="golfers">Golfers</button><button data-t="round">This round</button>
+    <button data-t="bets">My bets</button><button data-t="tracker">Tracker</button><button data-t="settings">Settings</button><button data-t="how">How it works</button></nav>
+</header>
+<main>
+  <section id="t-lines"></section><section id="t-golfers" class="hide"></section><section id="t-round" class="hide"></section><section id="t-bets" class="hide"></section>
+  <section id="t-tracker" class="hide"></section><section id="t-settings" class="hide"></section><section id="t-how" class="hide"></section>
+</main>
+<datalist id="names"></datalist>
+<script>
+"use strict";
+const KEY = "pga-edge-v1", GIST = "pga-edge-sync.json";
+const BOOKS = ["FanDuel","DraftKings","bet365","BetMGM","theScore","Caesars","Fanatics","Other"];
+const MK = { tm:"Tournament matchup", rm:"Round matchup", b3:"3-ball", t5:"Top 5", t10:"Top 10", t20:"Top 20", cut:"Make cut", miss:"Miss cut", win:"Winner", frl:"Round 1 leader" };
+const GROUP = m => ["tm","rm","b3"].includes(m) ? "match" : ["win","frl"].includes(m) ? "win" : "finish";
+const BARS = { match:10, finish:15, win:25, log:5 };
+let S = load(), D = null, RES = {}, Q = [], view = { mode:"bet", q:"" };
+
+function load() {
+  const d = { bets:{}, flags:{}, settings:{ unit:10, bars:{...BARS} } };
+  try { const x = JSON.parse(localStorage.getItem(KEY) || "{}"); return { bets:x.bets||{}, flags:x.flags||{}, settings:{...d.settings, ...(x.settings||{}), bars:{...BARS, ...((x.settings||{}).bars||{})}} }; } catch (e) { return d; }
+}
+function save(sync = true) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (sync) pushSync(); }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (x, d = 1) => x == null ? "—" : (x * 100).toFixed(d) + "%";
+const spct = (x, d = 1) => x == null ? "—" : (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
+const sg = (x, d = 2) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d);
+const am = a => a == null || !isFinite(a) ? "—" : a > 0 ? "+" + Math.round(a) : "−" + Math.abs(Math.round(a));
+const dec = a => a > 0 ? a / 100 : 100 / -a;                       // profit per 1u
+const toAm = b => b >= 1 ? Math.ceil(b * 100 - 1e-9) : -Math.floor(100 / b + 1e-9);   // rounded so the bettor never gets less
+const units = u => (u >= 0 ? "+" : "−") + Math.abs(u).toFixed(2) + "u";
+const ct = iso => iso ? new Date(iso).toLocaleString("en-US", {timeZone:"America/Chicago", weekday:"short", hour:"numeric", minute:"2-digit"}) : "—";
+const day = iso => new Date(iso.slice(0, 10) + "T12:00Z").toLocaleDateString("en-US", {timeZone:"UTC", month:"short", day:"numeric"});
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/gi, "o").replace(/æ/gi, "ae").replace(/ł/gi, "l").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+const G = id => D.byId[id], flagged = id => S.flags[D.event.id + ":" + id]?.on;
+
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("hide", s.id !== "t-" + b.dataset.t));
+});
+
+// ---------- pricing ----------
+function erf(x) { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+function pmf(g, r) {                                                 // chance of each whole-number score vs. the field average
+  const m = -(g.mu + (g.fx?.[r - 1] || 0)), o = [];
+  for (let k = -25; k <= 25; k++) o.push(Phi((k + .5 - m) / g.sd) - Phi((k - .5 - m) / g.sd));
+  return o;
+}
+function roundPair(a, b, r) { const p = pmf(a, r), q = pmf(b, r); let w = 0, t = 0, c = 1; for (let i = 0; i < 51; i++) { c -= q[i]; w += p[i] * Math.max(c, 0); t += p[i] * q[i]; } return { w, t, l:1 - w - t }; }
+function threeBall(gs, r) {                                          // share of the win, dead heats split
+  const P = gs.map(g => pmf(g, r)), T = P.map(p => { let c = 1; return p.map(v => (c = Math.max(c - v, 0))); });
+  let s = gs.map((_, i) => { const [j, k] = [0,1,2].filter(x => x !== i); let v = 0;
+    for (let x = 0; x < 51; x++) v += P[i][x] * (T[j][x] * T[k][x] + (P[j][x] * T[k][x] + T[j][x] * P[k][x]) / 2 + P[j][x] * P[k][x] / 3); return v; });
+  s = s.map(v => Math.pow(v, 0.95)); const z = s.reduce((a, b) => a + b, 0); return s.map(v => v / z);   // slight shrink: backtest slope 0.95
+}
+function tourPair(a, b) { const i = D.pos[a.id], j = D.pos[b.id]; const [x, y] = i < j ? [i, j] : [j, i]; let w = D.h2h[x][y - x - 1] / 1000; const t = D.h2h_tie[x][y - x - 1] / 1000; if (i > j) w = 1 - w; return { w: w * (1 - t), t, l: (1 - w) * (1 - t) }; }
+// returns [{id, w, t, l}] : chance the bet wins / pushes / loses. For dead-heat markets w is the expected share paid.
+function price(m, ids, full, r) {
+  const g = ids.map(G);
+  if (m === "tm") { const p = tourPair(g[0], g[1]); return [{ id:ids[0], ...p }, { id:ids[1], w:p.l, t:p.t, l:p.w }]; }
+  if (m === "rm") { const p = roundPair(g[0], g[1], r); return [{ id:ids[0], ...p }, { id:ids[1], w:p.l, t:p.t, l:p.w }]; }
+  if (m === "b3") return threeBall(g, r).map((w, i) => ({ id:ids[i], w, t:0, l:1 - w }));
+  const k = { t5:full ? "t5w" : "t5", t10:full ? "t10w" : "t10", t20:full ? "t20w" : "t20", cut:"cut", win:"win", frl:"frl" }[m];
+  return g.map(x => { const w = m === "miss" ? 1 - x.cut : x[k]; return { id:x.id, w, t:0, l:1 - w }; });
+}
+const ev = (p, b) => p.w * b - p.l;
+const betAt = (p, e) => toAm((e + p.l) / p.w);                       // worst price that still clears edge e
+const bar = m => S.settings.bars[GROUP(m)] / 100;
+
+function evalLine(L) {                                               // L: {m, ids, odds, book, full, r}
+  const P = price(L.m, L.ids, L.full, L.r), n = L.odds.filter(o => o != null).length, need = { tm:2, rm:2, b3:3 }[L.m] || 0;
+  const tot = need && n === need ? L.odds.reduce((a, o) => a + 1 / (1 + dec(o)), 0) : null;
+  return L.ids.map((id, i) => {
+    if (L.odds[i] == null) return null;
+    const p = P[i], b = dec(L.odds[i]), e = ev(p, b), ns = 1 - p.t;
+    const mkt = tot ? 1 / (1 + b) / tot : null, mix = mkt == null ? null : (() => { const w = ns * (0.5 * p.w / ns + 0.5 * mkt); return ev({ w, l:ns - w }, b); })();
+    const bad = L.ids.some(flagged) ? "Injury flag on" : L.ids.some(x => !G(x).alive) ? "Out of the event" : null;
+    const kind = bad ? "pass" : e >= bar(L.m) ? "play" : GROUP(L.m) === "match" && e >= S.settings.bars.log / 100 ? "log" : "pass";
+    return { id, i, p, e, mkt, mix, at:betAt(p, bar(L.m)), fair:betAt(p, 0), odds:L.odds[i], kind, bad };
+  }).filter(Boolean).sort((a, b) => b.e - a.e);
+}
+
+// ---------- typing lines in ----------
+function findGolfer(s) {
+  const q = norm(s); if (!q) return { err:"missing name" };
+  let h = D.golfers.filter(g => g.n === q);
+  if (!h.length) h = D.golfers.filter(g => g.n.split(" ").slice(1).join(" ") === q || g.n.split(" ").pop() === q);
+  if (!h.length) { const w = q.split(" "); h = D.golfers.filter(g => { const v = g.n.split(" "); return w[w.length - 1] === v[v.length - 1] && w[0][0] === v[0][0]; }); }
+  if (!h.length) h = D.golfers.filter(g => g.n.includes(q));
+  return h.length === 1 ? { id:h[0].id } : { err:h.length ? `"${s.trim()}" matches ${h.slice(0, 4).map(g => g.name).join(", ")}. Add a first name.` : `"${s.trim()}" isn't in this field.` };
+}
+function odds(s) { const v = String(s).trim().toUpperCase().replace(/[−–]/g, "-"); if (/^(EVEN|EV|PK)$/.test(v)) return 100; const x = parseFloat(v.replace("+", "")); return isFinite(x) && Math.abs(x) >= 100 ? x : null; }
+function parseText(txt, m) {
+  const need = { tm:2, rm:2, b3:3 }[m] || 1, out = [], errs = [];
+  let toks = [];
+  for (const line of txt.split(/\n/)) { const p = line.split(/([+\-−–]\s?\d{3,6}(?!\d)|\beven\b|\bEV\b)/i);
+    for (let i = 0; i + 1 < p.length; i += 2) toks.push([p[i].replace(/^[\s,;|\/&().:]*(?:(?:vs?|over|and)\b\.?)?[\s,;|\/&().:]*/i, "").replace(/[\s,;|\/&(:]+$/, "").trim(), odds(p[i + 1].replace(/\s/g, ""))]); }
+  if (!toks.length) return { out, errs:["No golfer + price pairs found. Example: McIlroy -125 vs Fleetwood +105"] };
+  for (let i = 0; i < toks.length; i += need) {
+    const t = toks.slice(i, i + need); if (t.length < need) { errs.push(`"${t.map(x => x[0]).join(", ")}": this market needs ${need} golfers.`); break; }
+    const f = t.map(x => findGolfer(x[0])), e = f.find(x => x.err); if (e) { errs.push(e.err); continue; }
+    if (new Set(f.map(x => x.id)).size < need) { errs.push("The same golfer is listed twice."); continue; }
+    out.push({ ids:f.map(x => x.id), odds:t.map(x => x[1]) });
+  }
+  return { out, errs };
+}
+const closed = m => !D.h2h ? "This event is over." : (m === "rm" || m === "b3") && D.done >= 4 ? "All rounds are finished." : m === "frl" && D.done >= 1 ? "Round 1 is over." : (m === "cut" || m === "miss") && (!D.event.cut || D.done >= D.event.cut_round) ? (D.event.cut ? "The cut has been made." : "This event has no cut.") : null;
+
+function renderLines() {
+  const el = $("#t-lines"); if (!D || D.waiting || !D.golfers) { el.innerHTML = `<div class="empty">${esc(D?.waiting || "No event loaded yet.")}</div>`; return; }
+  const f = view.f || (view.f = { m:"tm", book:S.settings.book || "FanDuel", full:false });
+  const n = { tm:2, rm:2, b3:3 }[f.m] || 1;
+  el.innerHTML = notices() + `<div class="card"><div class="grid"><div><label style="margin-top:0">Market</label><select id="f-m">${Object.entries(MK).map(([k, v]) => `<option value="${k}" ${f.m === k ? "selected" : ""}>${v}${k === "rm" || k === "b3" ? " (R" + D.next + ")" : ""}</option>`).join("")}</select></div>
+    <div><label style="margin-top:0">Book</label><select id="f-b">${BOOKS.map(b => `<option ${f.book === b ? "selected" : ""}>${b}</option>`).join("")}</select></div></div>
+    ${closed(f.m) ? `<p class="warn">${closed(f.m)}</p>` : `${Array.from({length:n}, (_, i) => `<div class="pair"><input class="f-g" list="names" placeholder="Golfer${n > 1 ? " " + (i + 1) : ""}" aria-label="Golfer ${i + 1}" autocomplete="off"><input class="f-o" placeholder="${n > 1 ? "-110" : "+350"}" aria-label="Odds ${i + 1}"></div>`).join("")}
+    <details style="margin-top:10px"><summary class="mute">Paste several at once</summary><textarea id="f-t" rows="4" style="margin-top:8px" placeholder="${n === 1 ? "McIlroy +250&#10;Henley +400" : n === 2 ? "McIlroy -125 vs Fleetwood +105&#10;Burns -110 / Young -110" : "McIlroy +120, Fleetwood +170, Burns +230"}"></textarea></details>
+    ${GROUP(f.m) === "finish" && f.m[0] === "t" ? `<label><input type="checkbox" id="f-full" style="width:auto" ${f.full ? "checked" : ""}> This book pays ties in full (no dead-heat cut)</label>` : ""}
+    <div class="btns"><button class="btn pri" id="f-go">Price it</button>${Q.length ? `<button class="btn" id="f-clear">Clear list</button>` : ""}</div>`}<div id="f-err" class="warn" role="alert" style="margin-top:8px"></div></div><div id="lines-out"></div>`;
+  $("#f-m").onchange = e => { f.m = e.target.value; renderLines(); }; $("#f-b").onchange = e => { f.book = S.settings.book = e.target.value; save(false); };
+  if ($("#f-full")) $("#f-full").onchange = e => f.full = e.target.checked;
+  if ($("#f-clear")) $("#f-clear").onclick = () => { Q = []; renderLines(); };
+  if ($("#f-go")) $("#f-go").onclick = () => {
+    const gs = [...document.querySelectorAll(".f-g")].map(x => x.value), os = [...document.querySelectorAll(".f-o")].map(x => x.value), errs = [], add = [];
+    if (gs.some(x => x.trim())) {
+      const r = gs.map(findGolfer), o = os.map(odds), e = r.find(x => x.err);
+      if (e) errs.push(e.err); else if (new Set(r.map(x => x.id)).size < r.length) errs.push("Pick different golfers."); else if (o.every(x => x == null)) errs.push("Enter American odds like -115 or +130."); else add.push({ ids:r.map(x => x.id), odds:o });
+    }
+    const t = $("#f-t").value; if (t.trim()) { const p = parseText(t, f.m); add.push(...p.out); errs.push(...p.errs); }
+    if (!add.length && !errs.length) errs.push("Enter a golfer and a price first.");
+    Q = add.map(a => ({ ...a, m:f.m, book:f.book, full:f.full && f.m[0] === "t" && f.m !== "tm", r:D.next })).concat(Q); renderLines(); $("#f-err").innerHTML = errs.map(esc).join("<br>");
+  };
+  renderQueue();
+}
+const what = (L, id) => { const o = L.ids.filter(x => x !== id).map(x => G(x)?.name || L.names?.[x] || x); return MK[L.m] + (L.m === "rm" || L.m === "b3" ? ` R${L.r}` : "") + (o.length ? " vs. " + o.join(" and ") : ""); };
+function renderQueue() {
+  const el = $("#lines-out"); if (!el) return;
+  const R = Q.map((L, q) => ({ L, q, s:evalLine(L) })).sort((a, b) => (b.s[0]?.e ?? -9) - (a.s[0]?.e ?? -9));
+  el.innerHTML = R.map(({ L, q, s }) => { const x = s[0]; if (!x) return ""; const g = G(x.id), k = betKey(L, x.id), sv = S.bets[k] && !S.bets[k].del;
+    return `<div class="card"><div class="row"><div class="big">${esc(g.name)} ${am(x.odds)}</div><span class="tag ${x.kind}">${x.kind === "play" ? "PLAY · 1u" : x.kind === "log" ? "LOG ONLY" : "PASS"}</span></div>
+      <div class="mute">${esc(what(L, x.id))} · ${esc(L.book)}</div>
+      <div style="margin-top:6px">EV <b class="${x.e >= 0 ? "pos" : "neg"}">${spct(x.e)}</b> · <b>bet at ${am(x.at)} or better</b> · fair ${am(x.fair)}</div>
+      <div class="mute">Model ${pct(x.p.w / (1 - x.p.t))}${x.mkt != null ? ` vs. book ${pct(x.mkt)} (no vig) · EV if the truth is halfway: ${spct(x.mix)}` : ""}${s[1] ? ` · other side ${s.slice(1).map(o => esc(G(o.id).name.split(" ").pop()) + " " + spct(o.e)).join(", ")}` : ""}</div>
+      <div>${reasons(L, x.id)}</div>
+      ${x.bad ? `<div class="warn">${x.bad}. No play.</div>` : ""}${!x.bad && x.e > (GROUP(L.m) === "match" ? .3 : .8) ? `<div class="warn">⚠ Very large edge. Check for injury news or a typo before trusting it.</div>` : ""}
+      <div class="btns">${sv ? `<span class="chip">✅ Saved</span>` : x.kind === "pass" ? "" : `<button class="btn pri" data-save="${q}" data-id="${x.id}" data-real="0">${x.kind === "play" ? "Save as paper bet" : "Log it"}</button><button class="btn" data-save="${q}" data-id="${x.id}" data-real="1">I bet this for real</button>`}<button class="btn" data-rm="${q}">Remove</button></div></div>`; }).join("");
+  el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { Q.splice(+b.dataset.rm, 1); renderQueue(); });
+  el.querySelectorAll("[data-save]").forEach(b => b.onclick = () => { const L = Q[+b.dataset.save], x = evalLine(L).find(y => y.id === b.dataset.id);
+    S.bets[betKey(L, x.id)] = { ts:new Date().toISOString(), ev:D.event.id, evn:D.event.name, start:D.event.start, m:L.m, r:L.r, ids:L.ids, names:Object.fromEntries(L.ids.map(i => [i, G(i).name])), pick:x.id, odds:x.odds, book:L.book, full:!!L.full, p:+(x.p.w / (1 - x.p.t)).toFixed(4), e:+x.e.toFixed(4), kind:x.kind, real:b.dataset.real === "1", done:D.done };
+    save(); renderQueue(); renderBets(); renderTracker(); });
+}
+const betKey = (L, id) => [D.event.id, L.m, L.m === "rm" || L.m === "b3" ? L.r : D.done, [...L.ids].sort().join("-"), id, L.book].join("|");
+const WHY = { base:"long-run skill", form:"recent form", drive:"driving trend", putt:"putting (hot putters fade)", hist:"course history", fit:"course fit", rest:"rest/schedule", new:"newcomer", week:"this week so far" };
+function reasons(L, id) {
+  const a = G(id), o = L.ids.filter(x => x !== id).map(G), r = L.r - 1, d = Object.keys(WHY).map(k => [k, a.why[k] - (o.length ? o.reduce((s, x) => s + x.why[k], 0) / o.length : 0)]);
+  const wx = i => L.m === "rm" || L.m === "b3" ? (i.fx[r] || 0) : i.fx.reduce((s, v) => s + v, 0) / 4; d.push(["wx", wx(a) - (o.length ? o.reduce((s, x) => s + wx(x), 0) / o.length : 0)]);
+  return d.filter(x => Math.abs(x[1]) >= .05).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 5).map(([k, v]) => `<span class="chip">${sg(v)} ${WHY[k] || "tee time and wind"}</span>`).join("") + (L.ids.some(x => G(x).rounds < 40) ? `<span class="chip warn">thin data</span>` : "");
+}
+function notices() {
+  const n = [...(D.notes || [])]; if (D.live_round) n.unshift(`Round ${D.live_round} is being played. Prices are from before it started and update when it finishes, so don't use them for live bets.`);
+  const h = (Date.now() - new Date(D.updated)) / 36e5; if (h > 30 && D.event.state !== "post") n.unshift(`This data is ${h > 48 ? Math.round(h / 24) + " days" : Math.round(h) + " hours"} old. Use Settings → Refresh.`);
+  if (D.event.courses.length > 1 && D.done > 0 && D.done < 3) n.push("Several courses are in use, so scores so far aren't fully comparable. Treat this week's between-round prices with care.");
+  return n.length ? `<div class="card warn">${n.map(esc).join("<br>")}</div>` : "";
+}
+
+// ---------- golfers ----------
+function renderGolfers() {
+  const el = $("#t-golfers"); if (!D?.golfers) { el.innerHTML = `<div class="empty">No field yet.</div>`; return; }
+  const M = ["win","t5","t10","t20","cut"].filter(m => m !== "cut" || !closed("cut")), over = !D.h2h;
+  el.innerHTML = notices() + `<div class="row"><input id="g-q" placeholder="Find a golfer" aria-label="Find a golfer" style="max-width:260px" value="${esc(view.q)}"><div class="btns" style="margin:0">${[["bet","Bet at"],["fair","Fair odds"],["pct","Chance"]].map(([k, v]) => `<button class="btn ${view.mode === k ? "on" : ""}" data-mode="${k}">${v}</button>`).join("")}</div></div>
+    <p class="mute">${view.mode === "bet" ? `The worst price worth betting: ${S.settings.bars.finish}% edge for top finishes and the cut, ${S.settings.bars.win}% for the winner. Dead heats included.` : view.mode === "fair" ? "The break-even price." : "Model chance (dead heats split)."} Rating = strokes per round vs. this field. Tap a name for the reasons.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Golfer</th><th class="n">Rating</th>${over ? "" : M.map(m => `<th class="n">${MK[m]}</th>`).join("")}</tr></thead><tbody id="g-b"></tbody></table></div>`;
+  const body = () => { const q = norm(view.q); $("#g-b").innerHTML = D.golfers.slice().sort((a, b) => b.alive - a.alive || b.mu - a.mu).map((g, i) => [g, i]).filter(([g]) => !q || g.n.includes(q)).map(([g, i]) => `<tr style="${g.alive ? "" : "opacity:.5"}"><td class="mute">${i + 1}</td><td><details><summary>${esc(g.name)}${flagged(g.id) ? " 🚑" : ""}${g.alive ? "" : ` <span class="mute">${esc(g.status || "out")}</span>`}</summary>
+      <div class="mute">${Object.entries(WHY).filter(([k]) => Math.abs(g.why[k]) >= .02).map(([k, v]) => `${sg(g.why[k])} ${v}`).join(" · ")}${g.fx.some(v => Math.abs(v) >= .02) ? ` · tee time and wind by round: ${g.fx.filter((_, r) => g.tee[r]).map(v => sg(v)).join(", ")}` : ""}<br>${g.rounds} rounds on file, ${g.course_rounds} here${g.scores.some(x => x) ? " · scores " + g.scores.filter(x => x).join("-") : ""}<br>
+      <button class="btn" data-flag="${g.id}" style="margin-top:6px">${flagged(g.id) ? "Remove injury flag" : "🚑 Injury concern: hide plays"}</button></div></details></td><td class="n">${sg(g.mu)}</td>${over ? "" : M.map(m => { const p = price(m, [g.id])[0]; return `<td class="n">${!g.alive || p.w < .0005 ? "—" : view.mode === "pct" ? pct(p.w) : am(betAt(p, view.mode === "bet" ? bar(m) : 0))}</td>`; }).join("")}</tr>`).join("");
+    $("#g-b").querySelectorAll("[data-flag]").forEach(b => b.onclick = () => { const k = D.event.id + ":" + b.dataset.flag; S.flags[k] = { on:!S.flags[k]?.on, ts:new Date().toISOString() }; save(); body(); renderQueue(); renderRound(); }); };
+  body(); $("#g-q").oninput = e => { view.q = e.target.value; body(); }; el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { view.mode = b.dataset.mode; renderGolfers(); });
+}
+
+// ---------- this round ----------
+function renderRound() {
+  const el = $("#t-round"); if (!D?.golfers || !D.h2h) { el.innerHTML = `<div class="empty">Nothing left to price.</div>`; return; }
+  const r = D.next, by = {}; D.golfers.filter(g => g.alive && g.tee[r - 1]).forEach(g => (by[g.tee[r - 1] + "|" + (g.start[r - 1] || "?")] ||= []).push(g));
+  const gs = Object.entries(by).sort(), split = gs.filter(([, g]) => g.length === 2 || g.length === 3), dw = D.draw?.[r];
+  el.innerHTML = notices() + `<h2 style="margin-top:0">Round ${r}</h2>` + (dw ? `<div class="card">💨 Wind forecast: <b>${dw.early} mph</b> early, <b>${dw.late} mph</b> late. ${Math.abs(dw.edge) < .05 ? "No real edge for either half." : `The <b>${dw.edge > 0 ? "early" : "late"}</b> tee times are worth <b>${Math.abs(dw.edge).toFixed(2)} strokes</b>${r <= 2 ? " (includes the usual early-morning edge)" : ""}.`}<div class="mute">Everyone in a group plays in the same wind, so this matters for matchups across groups, not 3-balls.</div></div>` : "")
+    + (split.length ? `<p class="mute">Real groups from the tee sheet. "Bet at" already includes your ${S.settings.bars.match}% edge.</p><div class="scroll"><table><thead><tr><th>Golfer (tee times CT)</th><th class="n">Chance</th><th class="n">Fair</th><th class="n">Bet at</th></tr></thead><tbody>` +
+      split.map(([k, g]) => { const m = g.length === 3 ? "b3" : "rm", P = price(m, g.map(x => x.id), false, r), bad = g.some(x => flagged(x.id)); return `<tr><td colspan="4" class="mute" style="padding-top:14px;border-bottom:0">${ct(k.split("|")[0])}, ${g.length === 3 ? "3-ball" : "2-ball"}${k.endsWith("|?") ? "" : ", tee " + k.split("|")[1]}</td></tr>` + g.map((x, i) => `<tr><td>${esc(x.name)}${flagged(x.id) ? " 🚑" : ""}</td><td class="n">${pct(P[i].w / (1 - P[i].t), 0)}</td><td class="n">${am(betAt(P[i], 0))}</td><td class="n">${bad ? "—" : `<b>${am(betAt(P[i], bar(m)))}</b>`}</td></tr>`).join(""); }).join("") + `</tbody></table></div>` : `<div class="empty">Round ${r} groups aren't posted yet. You can still price any pair under Check lines.</div>`)
+    + (gs.length > split.length ? `<p class="mute">${gs.length - split.length} tee times can't be split into groups yet, because ESPN hasn't listed the starting tee.</p>` : "");
+}
+
+// ---------- grading ----------
+function grade(b, R) {                                               // {r:"W|L|P|D|V", u} or {r:"?"} (your call) or null (not settled)
+  const n = b.ids.map(i => R.players[i]), i = b.ids.indexOf(b.pick), me = n[i], w = dec(b.odds), post = R.state === "post", W = { r:"W", u:w }, L = { r:"L", u:-1 }, P = { r:"P", u:0 };
+  if (n.some(x => !x)) return R.done >= 1 ? { r:"?" } : null;
+  const out = x => x.st === "WD" || x.st === "DQ", sc = (x, r) => x.s[r - 1], sum = (x, k) => x.s.slice(0, k).every(v => v != null) ? x.s.slice(0, k).reduce((a, v) => a + v, 0) : null;
+  if (b.m === "rm" || b.m === "b3") { const s = n.map(x => sc(x, b.r)); if (R.done < b.r) return null; if (s.some(x => x == null)) return { r:"?" };
+    const lo = Math.min(...s), k = s.filter(x => x === lo).length; if (s[i] !== lo) return L; if (k === 1) return W; return b.m === "rm" ? P : { r:"D", u:(w + 1) / k - 1 }; }
+  if (b.m === "frl") { if (R.done < 1) return null; const a = Object.values(R.players).map(x => sc(x, 1)).filter(x => x != null), lo = Math.min(...a), k = a.filter(x => x === lo).length; return sc(me, 1) == null ? { r:"?" } : sc(me, 1) !== lo ? L : k === 1 ? W : { r:"D", u:(w + 1) / k - 1 }; }
+  const cr = R.cut_round, made = x => cr && (sc(x, cr + 1) != null || (R.done === cr && x.in_));
+  if (b.m === "cut" || b.m === "miss") { if (!cr || R.done < cr) return null; if (sum(me, cr) == null || (out(me) && !made(me))) return { r:"?" }; return made(me) === (b.m === "cut") ? W : L; }
+  if (b.m === "tm") { const [x, y] = i === 0 ? [n[0], n[1]] : [n[1], n[0]];
+    if (cr && R.done >= cr && !out(x) && !out(y) && sum(x, cr) != null && sum(y, cr) != null && (!made(x) || !made(y))) { if (made(x)) return W; if (made(y)) return L; const d = sum(x, cr) - sum(y, cr); return d < 0 ? W : d > 0 ? L : P; }
+    if (!post) return null; const a = sum(x, 4), c = sum(y, 4); if (a == null || c == null) return { r:"?" }; return a < c ? W : a > c ? L : P; }
+  if (!post) return null;
+  if (me.s[0] == null) return { r:"?" }; if (sum(me, 4) == null) return L;
+  if (b.m === "win") return me.o === 1 ? W : L;
+  const N = +b.m.slice(1), T = Object.values(R.players).map(x => sum(x, 4)).filter(x => x != null).sort((x, y) => x - y), t = sum(me, 4), line = T[N - 1] ?? Infinity;
+  if (t < line) return W; if (t > line) return L; const tied = T.filter(x => x === line).length, sp = N - T.filter(x => x < line).length; return b.full || tied <= sp ? W : { r:"D", u:(w + 1) * sp / tied - 1 };
+}
+const settle = b => { if (b.man) return { r:b.man, u:b.man === "W" ? dec(b.odds) : b.man === "L" ? -1 : 0, man:true }; if (b.res) return b.res; return RES[b.ev] ? grade(b, RES[b.ev]) : null; };
+const open = () => Object.entries(S.bets).filter(([, b]) => !b.del);
+async function loadResults() {
+  const need = [...new Set(open().filter(([, b]) => !b.res).map(([, b]) => b.ev))];
+  await Promise.all(need.map(async id => { try { const r = await fetch(`data/results/${id}.json?t=${Date.now()}`, {cache:"no-store"}); if (r.ok) RES[id] = await r.json(); } catch (e) {} }));
+  let ch = false; for (const [, b] of open()) if (!b.res && !b.man && RES[b.ev]?.state === "post") { const g = grade(b, RES[b.ev]); if (g && g.r !== "?") { b.res = g; b.ts = new Date().toISOString(); ch = true; } }
+  if (ch) save(); renderBets(); renderTracker();
+}
+const RN = { W:"Won", L:"Lost", P:"Push", D:"Dead heat", V:"Void", "?":"Needs your call" };
+function renderBets() {
+  const el = $("#t-bets"), rows = open().sort((a, b) => b[1].start.localeCompare(a[1].start) || b[1].ts.localeCompare(a[1].ts));
+  if (!rows.length) { el.innerHTML = `<div class="empty">No bets yet. Price a line under <b>Check lines</b>, then save it here.</div>`; return; }
+  const need = rows.filter(([, b]) => settle(b)?.r === "?").length;
+  el.innerHTML = (need ? `<div class="card warn">${need} bet${need > 1 ? "s need" : " needs"} your call. A golfer withdrew or is missing a score, and books settle that differently.</div>` : "") + `<div class="scroll"><table><thead><tr><th>Bet</th><th class="n">Odds</th><th class="n">EV</th><th>Result</th><th></th></tr></thead><tbody>` + rows.map(([k, b]) => { const s = settle(b);
+    return `<tr><td><b>${esc(b.names[b.pick])}</b> ${b.real ? `<span class="tag play">REAL</span>` : b.kind === "log" ? `<span class="tag log">LOG</span>` : ""}<br><span class="mute">${esc(what({ ...b }, b.pick))}<br>${esc(b.evn)}, ${day(b.start)} · ${esc(b.book)}</span></td><td class="n">${am(b.odds)}</td><td class="n">${spct(b.e)}</td>
+      <td class="${s?.u > 0 ? "W" : s?.u < 0 ? "L" : ""}">${s ? RN[s.r] + (s.r !== "?" ? `<br>${units(s.u)}` : "") : `<span class="mute">Open</span>`}</td><td><select data-man="${esc(k)}" aria-label="Set result" style="width:auto">${[["", "Auto"], ["W", "Won"], ["L", "Lost"], ["P", "Push/void"]].map(([v, t]) => `<option value="${v}" ${(b.man || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select> <button class="btn" data-del="${esc(k)}" aria-label="Delete bet">✕</button></td></tr>`; }).join("") + `</tbody></table></div>`;
+  el.querySelectorAll("[data-man]").forEach(x => x.onchange = () => { const b = S.bets[x.dataset.man]; b.man = x.value || undefined; b.ts = new Date().toISOString(); save(); renderBets(); renderTracker(); });
+  el.querySelectorAll("[data-del]").forEach(x => x.onclick = () => { S.bets[x.dataset.del] = { del:true, ts:new Date().toISOString() }; save(); renderBets(); renderTracker(); renderQueue(); });
+}
+
+// ---------- tracker ----------
+function stats(bs) { const u = bs.map(b => settle(b)).filter(s => s && s.r !== "?" && s.r !== "P" && s.r !== "V").map(s => s.u), n = u.length; if (!n) return { n:0, u:0 }; const t = u.reduce((a, b) => a + b, 0), m = t / n, sd = n > 1 ? Math.sqrt(u.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0; return { n, u:t, roi:m, w:u.filter(x => x > 0).length, se:sd / Math.sqrt(n), z:sd ? m / (sd / Math.sqrt(n)) : 0 }; }
+function renderTracker() {
+  const B = open().map(x => x[1]), plays = B.filter(b => b.kind === "play"), logs = B.filter(b => b.kind === "log"), A = stats(plays), exp = plays.filter(b => { const s = settle(b); return s && !"?PV".includes(s.r); }), xr = exp.length ? exp.reduce((a, b) => a + b.e, 0) / exp.length : null;
+  const line = (nm, s, proof) => `<tr><td>${nm}</td><td class="n">${s.n}</td><td class="n ${s.u >= 0 ? "pos" : "neg"}">${s.n ? units(s.u) : "—"}</td><td class="n">${s.n ? spct(s.roi) + (s.n > 1 ? ` <span class="mute">± ${(s.se * 100).toFixed(0)}</span>` : "") : "—"}</td><td class="n">${s.n > 1 ? s.z.toFixed(1) : "—"}</td>${proof ? `<td>${s.n >= 100 && s.u > 0 && s.z >= 2.5 ? `<span class="tag play">PROVEN</span>` : s.n >= 100 && s.u <= 0 ? `<span class="tag pass">NOT WORKING</span>` : `<span class="mute">${s.n < 100 ? 100 - s.n + " more bets" : "z below 2.5"}</span>`}</td>` : ""}</tr>`;
+  const hd = p => `<div class="scroll"><table><thead><tr><th></th><th class="n">Bets</th><th class="n">Units</th><th class="n">ROI</th><th class="n">z</th>${p ? "<th>Status</th>" : ""}</tr></thead><tbody>`;
+  $("#t-tracker").innerHTML = `<div class="grid">${[["Graded plays", A.n], ["Units", A.n ? units(A.u) : "—"], ["ROI", A.n ? spct(A.roi) : "—"], ["ROI the model expected", spct(xr)]].map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
+    <h2>By market (plays only)</h2>${hd(1)}${Object.entries(MK).map(([m, n]) => line(n, stats(plays.filter(b => b.m === m)), 1)).join("")}</tbody></table></div>
+    <p class="mute">PROVEN = 100+ graded plays, a profit, and z of 2.5 or more. Until then a good or bad run can easily be luck.</p>
+    <h2>Is the ${S.settings.bars.match}% bar right?</h2>${hd()}${[[.05, .10, "Matchups and 3-balls at 5–10%"], [.10, .15, "10–15%"], [.15, .25, "15–25%"], [.25, 99, "25%+"]].map(([a, b, n]) => line(n, stats([...plays, ...logs].filter(x => GROUP(x.m) === "match" && x.e >= a && x.e < b)))).join("")}</tbody></table></div>
+    <h2>By book</h2>${hd()}${BOOKS.map(b => [b, stats(plays.filter(x => x.book === b))]).filter(x => x[1].n).map(([b, s]) => line(b, s)).join("") || `<tr><td class="mute" colspan="5">Nothing graded yet.</td></tr>`}</tbody></table></div>
+    <h2>Real bets</h2>${hd()}${line("Bets marked real", stats(B.filter(b => b.real)))}</tbody></table></div><p class="mute">At $${S.settings.unit} a unit: ${(x => (x < 0 ? "−$" : "$") + Math.abs(x).toFixed(0))(stats(B.filter(b => b.real)).u * S.settings.unit)}.</p>`;
+}
+
+// ---------- settings ----------
+function repoGuess() { const m = location.hostname.match(/^([^.]+)\.github\.io$/), p = location.pathname.split("/").filter(Boolean)[0]; return m && p ? `${m[1]}/${p}` : "ethano1323/PGA-Edge"; }
+function renderSettings() {
+  const s = S.settings;
+  $("#t-settings").innerHTML = `<div class="card"><b>Edge needed for a play</b><div class="grid">${[["match", "Matchups and 3-balls (%)"], ["finish", "Top finishes and cut (%)"], ["win", "Winner and R1 leader (%)"], ["log", "Log matchups from (%)"]].map(([k, t]) => `<div><label>${t}</label><input type="number" min="0" data-bar="${k}" value="${s.bars[k]}"></div>`).join("")}<div><label>Dollars per unit</label><input id="s-unit" type="number" value="${s.unit}"></div></div></div>
+  <div class="card"><b>Cross-device sync</b><p class="mute">Saves bets and injury flags to a private gist. Your token from the other sites works if it has <i>Gists: Read and write</i>. It's stored only in this browser.</p><label>GitHub token</label><input id="s-token" type="password" value="${esc(s.token || "")}" placeholder="github_pat_…"><div class="btns"><button class="btn pri" id="s-go">Save and sync now</button></div><div class="mute" id="s-sync">${esc(s.syncMsg || "")}</div></div>
+  <div class="card"><b>↻ Refresh now</b><p class="mute">Runs the update right away. The token also needs <i>Actions: Read and write</i> on this repo.</p><label>Repository</label><input id="s-repo" value="${esc(s.repo || repoGuess())}"><div class="btns"><button class="btn pri" id="s-ref">↻ Refresh prices</button><button class="btn" id="s-build">Rebuild ratings</button></div><div class="mute" id="s-msg"></div></div>
+  <div class="card"><b>Backup</b><div class="btns"><button class="btn" id="s-csv">Download bets (CSV)</button></div></div>`;
+  document.querySelectorAll("[data-bar]").forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v) && v >= 0) { s.bars[i.dataset.bar] = v; save(false); renderAll(); } });
+  $("#s-unit").onchange = e => { s.unit = parseFloat(e.target.value) || 10; save(false); renderTracker(); };
+  const keep = () => { s.token = $("#s-token").value.trim(); s.repo = $("#s-repo").value.trim(); save(false); };
+  $("#s-go").onclick = () => { keep(); pullSync(true); }; $("#s-ref").onclick = () => { keep(); dispatch("update"); }; $("#s-build").onclick = () => { keep(); dispatch("build"); };
+  $("#s-csv").onclick = () => { const q = v => { let t = String(v ?? ""); if (/^[=+@]/.test(t) && isNaN(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }, rows = [["event", "start", "market", "round", "pick", "against", "odds", "book", "model_prob", "ev", "type", "real", "result", "units"], ...open().map(([, b]) => { const r = settle(b); return [b.evn, b.start.slice(0, 10), MK[b.m], b.m === "rm" || b.m === "b3" ? b.r : "", b.names[b.pick], b.ids.filter(i => i !== b.pick).map(i => b.names[i]).join(" / "), b.odds, b.book, b.p, b.e, b.kind, b.real, r?.r || "open", r?.u ?? ""]; })];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], {type:"text/csv"})); a.download = "pga-edge-bets.csv"; a.click(); };
+}
+const GH = (p, o = {}) => fetch("https://api.github.com" + p, { ...o, headers:{ Authorization:"Bearer " + S.settings.token, Accept:"application/vnd.github+json" } });
+async function findGist() { if (S.settings.gist) return S.settings.gist; const r = await GH("/gists?per_page=100"); if (!r.ok) throw new Error("token rejected (" + r.status + ")"); let g = (await r.json()).find(x => x.files?.[GIST]);
+  if (!g) { const c = await GH("/gists", { method:"POST", body:JSON.stringify({ description:"pga-edge sync", public:false, files:{ [GIST]:{ content:'{"bets":{},"flags":{}}' } } }) }); if (!c.ok) throw new Error("couldn't create the gist (" + c.status + ")"); g = await c.json(); } S.settings.gist = g.id; return g.id; }
+const merge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.ts || "") > (o[k].ts || "")) o[k] = v; return o; };
+async function remote() { const id = await findGist(), r = await GH("/gists/" + id); if (!r.ok) throw new Error("GitHub said " + r.status); const f = (await r.json()).files[GIST]; return JSON.parse((f.truncated ? await (await fetch(f.raw_url)).text() : f.content) || "{}"); }
+async function pullSync(push) { if (!S.settings.token) return; try { const r = await remote(); S.bets = merge(S.bets, r.bets); S.flags = merge(S.flags, r.flags); S.settings.syncMsg = "Synced " + new Date().toLocaleTimeString(); save(false); if (push) await doPush(); await loadResults(); renderAll(); } catch (e) { S.settings.syncMsg = "Sync failed: " + e.message; save(false); } const el = $("#s-sync"); if (el) el.textContent = S.settings.syncMsg; }
+async function doPush() { const r = await remote(); S.bets = merge(S.bets, r.bets); S.flags = merge(S.flags, r.flags); await GH("/gists/" + S.settings.gist, { method:"PATCH", body:JSON.stringify({ files:{ [GIST]:{ content:JSON.stringify({ bets:S.bets, flags:S.flags }) } } }) }); }
+let timer; function pushSync() { if (!S.settings.token) return; clearTimeout(timer); timer = setTimeout(() => doPush().catch(() => {}), 800); }
+async function dispatch(mode) { const el = $("#s-msg"), s = S.settings; if (!s.token || !s.repo) { el.textContent = "Add a token and the repository first."; return; } el.textContent = "Starting…";
+  const r = await GH(`/repos/${s.repo}/actions/workflows/live.yml/dispatches`, { method:"POST", body:JSON.stringify({ ref:"main", inputs:{ mode } }) }).catch(() => ({ status:"no answer" })); if (r.status !== 204) { el.textContent = `GitHub said ${r.status}. Check that the token has Actions: Read and write on ${s.repo}.`; return; }
+  const was = D?.updated; el.textContent = `Running. New prices show here when it's done (${mode === "build" ? "about 5" : "1–2"} minutes).`; for (let i = 0; i < 40; i++) { await new Promise(x => setTimeout(x, 15000)); try { await getData(); if (D.updated !== was) { renderAll(); const m = $("#s-msg"); if (m) m.textContent = "Done."; return; } } catch (e) {} } el.textContent = "Still running. Check the Actions tab on GitHub."; }
+
+function renderHow() { $("#t-how").innerHTML = `<div class="card"><p><b>1. Rating.</b> Each golfer's strokes per round vs. this field: long-run skill, plus the nine factors that held up in both 2014–19 and 2020–26 (form, last event, driving trend, hot putting as a fade, course fit, course history, rest, playing last week, newcomers). LIV and DP World rounds count.</p>
+  <p><b>2. Tee time and wind.</b> Early times in rounds 1–2 and lighter wind help. Wind is worth 1.56 strokes per 10 mph, cut by 20–40% because it's a forecast.</p><p><b>3. 20,000 simulated tournaments</b> set every price, with the cut, ties and dead heats. After each round the real scores go in, and this week's form moves the rating slightly.</p>
+  <p><b>4. The edge.</b> "Bet at" is the worst price that still clears your bar. "EV if the truth is halfway" averages the model with the book's no-vig line, which is a fairer guess of the real edge.</p>
+  <p><b>Paper trading.</b> The ratings are backtested. The betting edge isn't, because no free matchup odds history exists. That's what the Tracker is for.</p>
+  <p class="mute">Not covered: injury news (use the 🚑 flag), live betting, and strokes gained by category during the week (shot data arrives on Mondays). ${D?.data_through ? `Ratings built ${ct(D.ratings_built)} CT. Scores through the event starting ${day(D.data_through)}, shot data through ${day(D.shots_through)}.` : ""}</p><p class="mute">For entertainment and research. Not financial advice.</p></div>`; }
+
+async function getData() { const r = await fetch("data/site.json?t=" + Date.now(), {cache:"no-store"}); if (!r.ok) throw new Error("No data yet. On GitHub, run Actions → PGA live → build."); D = await r.json(); if (D.golfers) { D.golfers.forEach(g => g.n = norm(g.name)); D.byId = Object.fromEntries(D.golfers.map(g => [g.id, g])); D.pos = Object.fromEntries(D.golfers.map((g, i) => [g.id, i])); Q = Q.filter(L => L.ids.every(i => D.byId[i])); $("#names").innerHTML = D.golfers.filter(g => g.alive).map(g => `<option value="${esc(g.name)}">`).join(""); } }
+function renderAll() { const keep = document.activeElement?.closest?.("#t-lines"); if (!keep) renderLines(); renderGolfers(); renderRound(); renderBets(); renderTracker(); renderHow(); }
+async function start() { renderSettings(); try { await getData(); const e = D.event; $("#updated").innerHTML = `<b>${esc(e.name)}</b> · ${e.state === "post" ? "final" : D.done ? `round ${D.done} complete` : "starts " + day(e.start)}${e.courses ? " · " + esc(e.courses.map(c => c.name).join(", ")) : ""} · updated ${ct(D.updated)} CT`; } catch (x) { $("#updated").textContent = x.message; } renderAll(); await loadResults(); }
+start().then(() => pullSync(false)); setInterval(async () => { try { await getData(); renderAll(); loadResults(); } catch (e) {} }, 10 * 60 * 1000);
+</script>
+</body>
+</html>

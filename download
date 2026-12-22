@@ -1,3 +1,4 @@
 data/raw/
 data/*.parquet
+!data/history.parquet
 __pycache__/
