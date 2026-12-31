@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import courses as C
 import espn
+import market
 from common import DATA
 from live_build import NOW, pick_event
 
@@ -118,6 +119,11 @@ def write(p, d):
 
 
 def main():
+    link = f"\n{os.environ['SITE_URL']}" if os.environ.get("SITE_URL") else ""
+    try:
+        market.grade(discord, NOW, link)
+    except Exception as ex:                      # the tracker must never stop the prices from updating
+        print(f"::warning::tracker grading failed: {type(ex).__name__} {ex}")
     try:
         e0, over, cal = pick_event()
     except Exception as ex:
@@ -279,6 +285,13 @@ def main():
         H = shrink(H, SLOPE["tm"])
         site["h2h"] = [[int(round(v * 1000)) for v in H[i, i + 1:]] for i in range(n)]
         site["h2h_tie"] = [[int(round(v * 1000)) for v in sim["T"][i, i + 1:]] for i in range(n)]
+    if sim:
+        try:
+            market.step(dict(now=NOW, event=dict(id=e["id"], name=e["name"], start=e0["start"], end=e0["end"]), names=[g["name"] for g in G], ids=ids, alive=alive, done=done,
+                             live_round=live_round, cut_open=bool(cut_n) and done < cut_r, tee=[[P[k]["tee"].get(r) for r in range(1, 5)] for k in ids], why=[g["why"] for g in G],
+                             M=dict(H=H, T=sim["T"], mu=mu, sd=np.sqrt(pv), cut=[g["cut"] for g in G], **{m: sim[m] for m in ("win", "t5", "t10", "t20", "t5w", "t10w", "t20w", "frl")})), discord, link)
+        except Exception as ex:
+            print(f"::warning::automatic plays failed: {type(ex).__name__} {ex}")
     # skip the save when nothing meaningful changed in the last 6 hours, so the repo doesn't fill up with copies
     try:
         old = json.load(open(DATA / "site.json"))
@@ -299,7 +312,6 @@ def main():
     # ---- alerts, each sent once ----
     ap = DATA / "alerts_state.json"; A = json.load(open(ap)) if ap.exists() else {}
     sent = A.setdefault(e["id"], [])
-    link = f"\n{os.environ['SITE_URL']}" if os.environ.get("SITE_URL") else ""
     if sim and done == 0 and "ready" not in sent and n >= 25:
         top = "\n".join(f"{i+1}. {g['name']} {g['mu']:+.2f} (win {100*g['win']:.1f}%, top 20 {100*g['t20']:.0f}%)" for i, g in enumerate(sorted(G, key=lambda g: -g["win"])[:8]))
         discord(f"⛳ **{e['name']}**: prices are ready ({n} golfers)\n{top}{link}"); sent.append("ready")
@@ -311,7 +323,7 @@ def main():
         mv = sorted([g for g in G if g["alive"]], key=lambda g: -g["win"])[:6]
         discord(f"📋 **{e['name']}**: round {done} is final. Round {nxt} prices are ready.\n" + "\n".join(f"{g['name']}: win {100*g['win']:.1f}%" for g in mv) + link); sent.append(f"r{done}")
     if e["state"] == "post" and "final" not in sent:
-        discord(f"🏁 **{e['name']}** is final. Your saved bets are graded on the site.{link}"); sent.append("final")
+        discord(f"🏁 **{e['name']}** is final. A tracker recap follows once Kalshi settles its markets, usually within a few hours.{link}"); sent.append("final")
     write(ap, A)
     print(f"{e['name']}: state {e['state']}, rounds done {done}, live round {live_round}, field {n}, alive {int(alive.sum())}, cut {cut_n}@R{cut_r}, wind rounds {sorted(draw)}, notes {notes}")
     if sim:
