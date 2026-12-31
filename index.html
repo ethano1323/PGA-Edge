@@ -39,11 +39,11 @@
 <body>
 <header>
   <h1>⛳ PGA Edge</h1><div class="sub" id="updated">Loading…</div>
-  <nav id="tabs"><button data-t="lines" class="on">Check lines</button><button data-t="golfers">Golfers</button><button data-t="round">This round</button>
-    <button data-t="bets">My bets</button><button data-t="tracker">Tracker</button><button data-t="settings">Settings</button><button data-t="how">How it works</button></nav>
+  <nav id="tabs"><button data-t="plays" class="on">Plays</button><button data-t="lines">Check lines</button><button data-t="golfers">Golfers</button><button data-t="round">This round</button>
+    <button data-t="tracker">Tracker</button><button data-t="settings">Settings</button><button data-t="how">How it works</button></nav>
 </header>
 <main>
-  <section id="t-lines"></section><section id="t-golfers" class="hide"></section><section id="t-round" class="hide"></section><section id="t-bets" class="hide"></section>
+  <section id="t-plays"></section><section id="t-lines" class="hide"></section><section id="t-golfers" class="hide"></section><section id="t-round" class="hide"></section>
   <section id="t-tracker" class="hide"></section><section id="t-settings" class="hide"></section><section id="t-how" class="hide"></section>
 </main>
 <datalist id="names"></datalist>
@@ -54,7 +54,7 @@ const BOOKS = ["FanDuel","DraftKings","bet365","BetMGM","theScore","Caesars","Fa
 const MK = { tm:"Tournament matchup", rm:"Round matchup", b3:"3-ball", t5:"Top 5", t10:"Top 10", t20:"Top 20", cut:"Make cut", miss:"Miss cut", win:"Winner", frl:"Round 1 leader" };
 const GROUP = m => ["tm","rm","b3"].includes(m) ? "match" : ["win","frl"].includes(m) ? "win" : "finish";
 const BARS = { match:10, finish:15, win:25, log:5 };
-let S = load(), D = null, RES = {}, Q = [], view = { mode:"bet", q:"" };
+let S = load(), D = null, A = { plays:[] }, RES = {}, Q = [], view = { mode:"bet", q:"" };
 
 function load() {
   const d = { bets:{}, flags:{}, settings:{ unit:10, bars:{...BARS} } };
@@ -169,9 +169,14 @@ function renderLines() {
     }
     const t = $("#f-t").value; if (t.trim()) { const p = parseText(t, f.m); add.push(...p.out); errs.push(...p.errs); }
     if (!add.length && !errs.length) errs.push("Enter a golfer and a price first.");
-    Q = add.map(a => ({ ...a, m:f.m, book:f.book, full:f.full && f.m[0] === "t" && f.m !== "tm", r:D.next })).concat(Q); renderLines(); $("#f-err").innerHTML = errs.map(esc).join("<br>");
+    Q = add.map(a => ({ ...a, m:f.m, book:f.book, full:f.full && f.m[0] === "t" && f.m !== "tm", r:D.next })).concat(Q); logTyped(Q.slice(0, add.length)); renderLines(); $("#f-err").innerHTML = errs.map(esc).join("<br>");
   };
   renderQueue();
+}
+function logTyped(Ls) {                                               // every typed line that qualifies goes in the tracker
+  let n = 0; for (const L of Ls) { const x = evalLine(L).find(y => y.kind !== "pass"); if (!x) continue; const k = betKey(L, x.id); if (S.bets[k] && !S.bets[k].del) continue; n++;
+    S.bets[k] = { ts:new Date().toISOString(), ev:D.event.id, evn:D.event.name, start:D.event.start, m:L.m, r:L.r, ids:L.ids, names:Object.fromEntries(L.ids.map(i => [i, G(i).name])), pick:x.id, odds:x.odds, book:L.book, full:!!L.full, p:+(x.p.w / (1 - x.p.t)).toFixed(4), e:+x.e.toFixed(4), kind:x.kind, done:D.done }; }
+  if (n) { save(); renderTracker(); }
 }
 const what = (L, id) => { const o = L.ids.filter(x => x !== id).map(x => G(x)?.name || L.names?.[x] || x); return MK[L.m] + (L.m === "rm" || L.m === "b3" ? ` R${L.r}` : "") + (o.length ? " vs. " + o.join(" and ") : ""); };
 function renderQueue() {
@@ -184,11 +189,8 @@ function renderQueue() {
       <div class="mute">Model ${pct(x.p.w / (1 - x.p.t))}${x.mkt != null ? ` vs. book ${pct(x.mkt)} (no vig) · EV if the truth is halfway: ${spct(x.mix)}` : ""}${s[1] ? ` · other side ${s.slice(1).map(o => esc(G(o.id).name.split(" ").pop()) + " " + spct(o.e)).join(", ")}` : ""}</div>
       <div>${reasons(L, x.id)}</div>
       ${x.bad ? `<div class="warn">${x.bad}. No play.</div>` : ""}${!x.bad && x.e > (GROUP(L.m) === "match" ? .3 : .8) ? `<div class="warn">⚠ Very large edge. Check for injury news or a typo before trusting it.</div>` : ""}
-      <div class="btns">${sv ? `<span class="chip">✅ Saved</span>` : x.kind === "pass" ? "" : `<button class="btn pri" data-save="${q}" data-id="${x.id}" data-real="0">${x.kind === "play" ? "Save as paper bet" : "Log it"}</button><button class="btn" data-save="${q}" data-id="${x.id}" data-real="1">I bet this for real</button>`}<button class="btn" data-rm="${q}">Remove</button></div></div>`; }).join("");
+      <div class="btns">${sv ? `<span class="chip">✅ In the tracker</span>` : ""}<button class="btn" data-rm="${q}">Remove</button></div></div>`; }).join("");
   el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { Q.splice(+b.dataset.rm, 1); renderQueue(); });
-  el.querySelectorAll("[data-save]").forEach(b => b.onclick = () => { const L = Q[+b.dataset.save], x = evalLine(L).find(y => y.id === b.dataset.id);
-    S.bets[betKey(L, x.id)] = { ts:new Date().toISOString(), ev:D.event.id, evn:D.event.name, start:D.event.start, m:L.m, r:L.r, ids:L.ids, names:Object.fromEntries(L.ids.map(i => [i, G(i).name])), pick:x.id, odds:x.odds, book:L.book, full:!!L.full, p:+(x.p.w / (1 - x.p.t)).toFixed(4), e:+x.e.toFixed(4), kind:x.kind, real:b.dataset.real === "1", done:D.done };
-    save(); renderQueue(); renderBets(); renderTracker(); });
 }
 const betKey = (L, id) => [D.event.id, L.m, L.m === "rm" || L.m === "b3" ? L.r : D.done, [...L.ids].sort().join("-"), id, L.book].join("|");
 const WHY = { base:"long-run skill", form:"recent form", drive:"driving trend", putt:"putting (hot putters fade)", hist:"course history", fit:"course fit", rest:"rest/schedule", new:"newcomer", week:"this week so far" };
@@ -204,6 +206,19 @@ function notices() {
   return n.length ? `<div class="card warn">${n.map(esc).join("<br>")}</div>` : "";
 }
 
+// ---------- plays (found and logged automatically) ----------
+const nm = p => p.names[p.pick], lab = p => { const o = p.ids.filter(i => i !== p.pick).map(i => p.names[i]); return MK[p.m] + (p.r ? " R" + p.r : "") + (o.length ? " vs. " + o.join(" and ") : ""); };
+const live = p => p.u == null && p.lock && new Date(p.lock) > new Date();
+function renderPlays() {
+  const el = $("#t-plays"); if (!D) return; const now = A.plays.filter(p => p.ev === D.event.id && p.u == null), op = now.filter(p => p.kind === "play" && live(p)).sort((a, b) => b.e - a.e), run = now.filter(p => p.kind === "play" && !live(p));
+  const card = p => { const bad = flagged(p.pick) || p.ids.some(flagged) || p.ids.some(i => D.byId?.[i] && !D.byId[i].alive); return `<div class="card" style="${bad ? "opacity:.55" : ""}"><div class="row"><div class="big">${esc(nm(p))} ${am(p.odds)}</div><span class="tag play">LOGGED · 1u</span></div><div class="mute">${esc(lab(p))} · Kalshi price, ${ct(p.t)} CT · closes ${ct(p.lock)}</div>
+    <div style="margin-top:6px">EV <b class="pos">${spct(p.e)}</b> · <b>at your books: ${am(p.at)} or better</b></div><div class="mute">Model ${pct(p.p)} vs. price ${pct(p.cost)} with the fee${Math.abs(p.last - p.mid) >= .005 ? ` · price has moved <span class="${p.last > p.mid ? "pos" : "neg"}">${p.last > p.mid ? "toward" : "away from"} the pick</span>` : ""}</div>
+    <div>${Object.entries(p.why || {}).filter(([k, v]) => Math.abs(v) >= .08).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).map(([k, v]) => `<span class="chip">${sg(v)} ${WHY[k]}</span>`).join("")}</div>${bad ? `<div class="warn">Injury flag on, or out of the event. Still counted in the tracker, but don't bet it.</div>` : p.e > (GROUP(p.m) === "match" ? .4 : 1) ? `<div class="warn">⚠ Very large edge. Check for injury news.</div>` : ""}</div>`; };
+  el.innerHTML = (D.golfers ? notices() : "") + `<p class="mute" style="margin-top:0">Every play here is already in the tracker and was sent to Discord. Nothing to click.${A.checked ? ` Prices last checked ${ct(A.checked)} CT.` : ""}</p>` +
+    (op.length ? op.map(card).join("") : `<div class="empty">${esc(D.waiting || A.note || "No open plays right now. Plays start Tuesday of tournament week, then before each round.")}</div>`) +
+    (run.length ? `<details><summary class="mute">${run.length} play${run.length > 1 ? "s" : ""} under way</summary><div class="scroll"><table><tbody>${run.map(p => `<tr><td><b>${esc(nm(p))}</b><br><span class="mute">${esc(lab(p))}</span></td><td class="n">${am(p.odds)}</td><td class="n">${spct(p.e)}</td></tr>`).join("")}</tbody></table></div></details>` : "");
+}
+
 // ---------- golfers ----------
 function renderGolfers() {
   const el = $("#t-golfers"); if (!D?.golfers) { el.innerHTML = `<div class="empty">No field yet.</div>`; return; }
@@ -214,7 +229,7 @@ function renderGolfers() {
   const body = () => { const q = norm(view.q); $("#g-b").innerHTML = D.golfers.slice().sort((a, b) => b.alive - a.alive || b.mu - a.mu).map((g, i) => [g, i]).filter(([g]) => !q || g.n.includes(q)).map(([g, i]) => `<tr style="${g.alive ? "" : "opacity:.5"}"><td class="mute">${i + 1}</td><td><details><summary>${esc(g.name)}${flagged(g.id) ? " 🚑" : ""}${g.alive ? "" : ` <span class="mute">${esc(g.status || "out")}</span>`}</summary>
       <div class="mute">${Object.entries(WHY).filter(([k]) => Math.abs(g.why[k]) >= .02).map(([k, v]) => `${sg(g.why[k])} ${v}`).join(" · ")}${g.fx.some(v => Math.abs(v) >= .02) ? ` · tee time and wind by round: ${g.fx.filter((_, r) => g.tee[r]).map(v => sg(v)).join(", ")}` : ""}<br>${g.rounds} rounds on file, ${g.course_rounds} here${g.scores.some(x => x) ? " · scores " + g.scores.filter(x => x).join("-") : ""}<br>
       <button class="btn" data-flag="${g.id}" style="margin-top:6px">${flagged(g.id) ? "Remove injury flag" : "🚑 Injury concern: hide plays"}</button></div></details></td><td class="n">${sg(g.mu)}</td>${over ? "" : M.map(m => { const p = price(m, [g.id])[0]; return `<td class="n">${!g.alive || p.w < .0005 ? "—" : view.mode === "pct" ? pct(p.w) : am(betAt(p, view.mode === "bet" ? bar(m) : 0))}</td>`; }).join("")}</tr>`).join("");
-    $("#g-b").querySelectorAll("[data-flag]").forEach(b => b.onclick = () => { const k = D.event.id + ":" + b.dataset.flag; S.flags[k] = { on:!S.flags[k]?.on, ts:new Date().toISOString() }; save(); body(); renderQueue(); renderRound(); }); };
+    $("#g-b").querySelectorAll("[data-flag]").forEach(b => b.onclick = () => { const k = D.event.id + ":" + b.dataset.flag; S.flags[k] = { on:!S.flags[k]?.on, ts:new Date().toISOString() }; save(); body(); renderQueue(); renderRound(); renderPlays(); }); };
   body(); $("#g-q").oninput = e => { view.q = e.target.value; body(); }; el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { view.mode = b.dataset.mode; renderGolfers(); });
 }
 
@@ -254,48 +269,46 @@ async function loadResults() {
   const need = [...new Set(open().filter(([, b]) => !b.res).map(([, b]) => b.ev))];
   await Promise.all(need.map(async id => { try { const r = await fetch(`data/results/${id}.json?t=${Date.now()}`, {cache:"no-store"}); if (r.ok) RES[id] = await r.json(); } catch (e) {} }));
   let ch = false; for (const [, b] of open()) if (!b.res && !b.man && RES[b.ev]?.state === "post") { const g = grade(b, RES[b.ev]); if (g && g.r !== "?") { b.res = g; b.ts = new Date().toISOString(); ch = true; } }
-  if (ch) save(); renderBets(); renderTracker();
+  if (ch) save(); renderTracker();
 }
 const RN = { W:"Won", L:"Lost", P:"Push", D:"Dead heat", V:"Void", "?":"Needs your call" };
-function renderBets() {
-  const el = $("#t-bets"), rows = open().sort((a, b) => b[1].start.localeCompare(a[1].start) || b[1].ts.localeCompare(a[1].ts));
-  if (!rows.length) { el.innerHTML = `<div class="empty">No bets yet. Price a line under <b>Check lines</b>, then save it here.</div>`; return; }
-  const need = rows.filter(([, b]) => settle(b)?.r === "?").length;
-  el.innerHTML = (need ? `<div class="card warn">${need} bet${need > 1 ? "s need" : " needs"} your call. A golfer withdrew or is missing a score, and books settle that differently.</div>` : "") + `<div class="scroll"><table><thead><tr><th>Bet</th><th class="n">Odds</th><th class="n">EV</th><th>Result</th><th></th></tr></thead><tbody>` + rows.map(([k, b]) => { const s = settle(b);
-    return `<tr><td><b>${esc(b.names[b.pick])}</b> ${b.real ? `<span class="tag play">REAL</span>` : b.kind === "log" ? `<span class="tag log">LOG</span>` : ""}<br><span class="mute">${esc(what({ ...b }, b.pick))}<br>${esc(b.evn)}, ${day(b.start)} · ${esc(b.book)}</span></td><td class="n">${am(b.odds)}</td><td class="n">${spct(b.e)}</td>
-      <td class="${s?.u > 0 ? "W" : s?.u < 0 ? "L" : ""}">${s ? RN[s.r] + (s.r !== "?" ? `<br>${units(s.u)}` : "") : `<span class="mute">Open</span>`}</td><td><select data-man="${esc(k)}" aria-label="Set result" style="width:auto">${[["", "Auto"], ["W", "Won"], ["L", "Lost"], ["P", "Push/void"]].map(([v, t]) => `<option value="${v}" ${(b.man || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select> <button class="btn" data-del="${esc(k)}" aria-label="Delete bet">✕</button></td></tr>`; }).join("") + `</tbody></table></div>`;
-  el.querySelectorAll("[data-man]").forEach(x => x.onchange = () => { const b = S.bets[x.dataset.man]; b.man = x.value || undefined; b.ts = new Date().toISOString(); save(); renderBets(); renderTracker(); });
-  el.querySelectorAll("[data-del]").forEach(x => x.onclick = () => { S.bets[x.dataset.del] = { del:true, ts:new Date().toISOString() }; save(); renderBets(); renderTracker(); renderQueue(); });
-}
-
-// ---------- tracker ----------
-function stats(bs) { const u = bs.map(b => settle(b)).filter(s => s && s.r !== "?" && s.r !== "P" && s.r !== "V").map(s => s.u), n = u.length; if (!n) return { n:0, u:0 }; const t = u.reduce((a, b) => a + b, 0), m = t / n, sd = n > 1 ? Math.sqrt(u.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0; return { n, u:t, roi:m, w:u.filter(x => x > 0).length, se:sd / Math.sqrt(n), z:sd ? m / (sd / Math.sqrt(n)) : 0 }; }
+const renderBets = () => renderTracker();
+// z treats each tournament as one result, because bets in the same week win and lose together
+function calc(X) { const n = X.length; if (!n) return { n:0, u:0, w:0 }; const u = X.reduce((a, x) => a + x.u, 0), by = {}; X.forEach(x => by[x.ev] = (by[x.ev] || 0) + x.u); const E = Object.values(by), s = Math.sqrt(E.reduce((a, v) => a + v * v, 0)); return { n, u, roi:u / n, w:X.filter(x => x.u > 0).length, ev:E.length, se:s / n, z:s ? u / s : 0 }; }
+const done_ = X => X.filter(p => p.u != null), topOnly = X => Object.values(X.reduce((o, p) => { const k = p.ev + "|" + p.pick; if (!o[k] || p.e > o[k].e) o[k] = p; return o; }, {}));
 function renderTracker() {
-  const B = open().map(x => x[1]), plays = B.filter(b => b.kind === "play"), logs = B.filter(b => b.kind === "log"), A = stats(plays), exp = plays.filter(b => { const s = settle(b); return s && !"?PV".includes(s.r); }), xr = exp.length ? exp.reduce((a, b) => a + b.e, 0) / exp.length : null;
-  const line = (nm, s, proof) => `<tr><td>${nm}</td><td class="n">${s.n}</td><td class="n ${s.u >= 0 ? "pos" : "neg"}">${s.n ? units(s.u) : "—"}</td><td class="n">${s.n ? spct(s.roi) + (s.n > 1 ? ` <span class="mute">± ${(s.se * 100).toFixed(0)}</span>` : "") : "—"}</td><td class="n">${s.n > 1 ? s.z.toFixed(1) : "—"}</td>${proof ? `<td>${s.n >= 100 && s.u > 0 && s.z >= 2.5 ? `<span class="tag play">PROVEN</span>` : s.n >= 100 && s.u <= 0 ? `<span class="tag pass">NOT WORKING</span>` : `<span class="mute">${s.n < 100 ? 100 - s.n + " more bets" : "z below 2.5"}</span>`}</td>` : ""}</tr>`;
-  const hd = p => `<div class="scroll"><table><thead><tr><th></th><th class="n">Bets</th><th class="n">Units</th><th class="n">ROI</th><th class="n">z</th>${p ? "<th>Status</th>" : ""}</tr></thead><tbody>`;
-  $("#t-tracker").innerHTML = `<div class="grid">${[["Graded plays", A.n], ["Units", A.n ? units(A.u) : "—"], ["ROI", A.n ? spct(A.roi) : "—"], ["ROI the model expected", spct(xr)]].map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
-    <h2>By market (plays only)</h2>${hd(1)}${Object.entries(MK).map(([m, n]) => line(n, stats(plays.filter(b => b.m === m)), 1)).join("")}</tbody></table></div>
-    <p class="mute">PROVEN = 100+ graded plays, a profit, and z of 2.5 or more. Until then a good or bad run can easily be luck.</p>
-    <h2>Is the ${S.settings.bars.match}% bar right?</h2>${hd()}${[[.05, .10, "Matchups and 3-balls at 5–10%"], [.10, .15, "10–15%"], [.15, .25, "15–25%"], [.25, 99, "25%+"]].map(([a, b, n]) => line(n, stats([...plays, ...logs].filter(x => GROUP(x.m) === "match" && x.e >= a && x.e < b)))).join("")}</tbody></table></div>
-    <h2>By book</h2>${hd()}${BOOKS.map(b => [b, stats(plays.filter(x => x.book === b))]).filter(x => x[1].n).map(([b, s]) => line(b, s)).join("") || `<tr><td class="mute" colspan="5">Nothing graded yet.</td></tr>`}</tbody></table></div>
-    <h2>Real bets</h2>${hd()}${line("Bets marked real", stats(B.filter(b => b.real)))}</tbody></table></div><p class="mute">At $${S.settings.unit} a unit: ${(x => (x < 0 ? "−$" : "$") + Math.abs(x).toFixed(0))(stats(B.filter(b => b.real)).u * S.settings.unit)}.</p>`;
+  const P = A.plays.filter(p => p.kind === "play"), L = A.plays.filter(p => p.kind === "log"), g = done_(P), T = calc(g), xr = g.length ? g.reduce((a, p) => a + p.e, 0) / g.length : null, closed_ = P.filter(p => p.lock && new Date(p.lock) < new Date()), moved = closed_.filter(p => p.last !== p.mid), clv = moved.length ? moved.filter(p => p.last > p.mid).length / moved.length : null;
+  const typed = open().map(([k, b]) => ({ k, b, s:settle(b) })), Tg = typed.filter(x => x.s && !"?P".includes(x.s.r)).map(x => ({ ...x.b, u:x.s.u }));
+  const row = (n, s, proof) => `<tr><td>${n}</td><td class="n">${s.n}</td><td class="n ${s.n ? s.u >= 0 ? "pos" : "neg" : ""}">${s.n ? units(s.u) : "—"}</td><td class="n">${s.n ? spct(s.roi) + (s.ev > 1 ? ` <span class="mute">± ${(s.se * 100).toFixed(0)}</span>` : "") : "—"}</td><td class="n">${s.ev > 1 ? s.z.toFixed(1) : "—"}</td>${proof ? `<td>${s.n >= 100 && s.ev >= 10 && s.z >= 2.5 ? `<span class="tag play">PROVEN</span>` : s.n >= 100 && s.ev >= 10 && s.u <= 0 ? `<span class="tag pass">NOT WORKING</span>` : `<span class="mute">${s.n < 100 ? 100 - s.n + " more bets" : s.ev < 10 ? 10 - s.ev + " more events" : "z below 2.5"}</span>`}</td>` : ""}</tr>`;
+  const hd = p => `<div class="scroll"><table><thead><tr><th></th><th class="n">Bets</th><th class="n">Units</th><th class="n">ROI</th><th class="n">z</th>${p ? "<th>Status</th>" : ""}</tr></thead><tbody>`, ft = `</tbody></table></div>`;
+  const evs = [...new Map(P.map(p => [p.ev, p])).values()].sort((a, b) => b.start.localeCompare(a.start)), hist = [...P].filter(p => p.u != null || !live(p)).sort((a, b) => b.t.localeCompare(a.t)), need = typed.filter(x => x.s?.r === "?").length;
+  $("#t-tracker").innerHTML = `<div class="grid">${[["Graded plays", T.n + (P.length > T.n ? ` <span class="mute">+${P.length - T.n} open</span>` : "")], ["Units", T.n ? units(T.u) : "—"], ["ROI", T.n ? spct(T.roi) : "—"], ["ROI the model expected", spct(xr)], ["Price moved toward the pick", clv == null ? "—" : pct(clv, 0)]].map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
+    <p class="mute">Every play the model finds, whether or not you bet it: 1u each at the live Kalshi price, fee included. Logged once, never removed, and graded by Kalshi's own settlement.</p>
+    <h2>By market</h2>${hd(1)}${Object.entries(MK).map(([m, n]) => row(n, calc(g.filter(p => p.m === m)), 1)).join("")}${row("<b>All plays</b>", T, 1)}${row("One per golfer, his biggest edge", calc(done_(topOnly(P))), 1)}${ft}
+    <p class="mute">PROVEN = 100+ graded plays over 10+ tournaments, with z of 2.5 or more. z counts each tournament as one result, since a golfer's top 5, top 10 and top 20 win or lose together. The one-per-golfer row is the fairest single test.</p>
+    <h2>Does a bigger edge win more?</h2>${hd()}${[[.05, .10, "Matchups at 5–10% (logged, not sent)"], [.10, .15, "10–15%"], [.15, .25, "15–25%"], [.25, .5, "25–50%"], [.5, 99, "50%+"]].map(([a, b, n]) => row(n, calc(done_([...P, ...L]).filter(p => p.e >= a && p.e < b && (a >= .10 || GROUP(p.m) === "match"))))).join("")}${ft}
+    ${evs.length ? `<h2>By tournament</h2>${hd()}${evs.map(e => row(`${esc(e.evn)} <span class="mute">${day(e.start)}</span>`, calc(g.filter(p => p.ev === e.ev)))).join("")}${ft}` : ""}
+    <h2>Play log</h2>${hist.length ? `<div class="scroll"><table><thead><tr><th>Play</th><th class="n">Price</th><th class="n">EV</th><th class="n">Result</th></tr></thead><tbody>${hist.slice(0, view.all ? 9999 : 60).map(p => `<tr><td><b>${esc(nm(p))}</b><br><span class="mute">${esc(lab(p))} · ${esc(p.evn)}, ${day(p.start)}</span></td><td class="n">${am(p.odds)}</td><td class="n">${spct(p.e, 0)}</td><td class="n ${p.u > 0 ? "W" : p.u < 0 ? "L" : ""}">${p.u == null ? `<span class="mute">Under way</span>` : units(p.u)}</td></tr>`).join("")}</tbody></table></div>${hist.length > 60 && !view.all ? `<button class="btn" id="t-all">Show all ${hist.length}</button>` : ""}` : `<div class="empty">Nothing yet. Plays appear here by themselves once a tournament's prices are up.</div>`}
+    <h2>Lines you typed</h2><p class="mute">Qualifying lines from Check lines log themselves here, at your sportsbook's price. They're kept apart from the automatic record, because you chose which ones to check.${need ? ` <span class="warn">${need} need${need > 1 ? "" : "s"} your call: a golfer withdrew, and books settle that differently.</span>` : ""}</p>
+    ${typed.length ? `${hd()}${row("Plays", calc(Tg.filter(b => b.kind === "play")))}${row("Matchups at 5–10%", calc(Tg.filter(b => b.kind === "log")))}${ft}<div class="scroll"><table><tbody>${typed.sort((a, b) => b.b.ts.localeCompare(a.b.ts)).map(({ k, b, s }) => `<tr><td><b>${esc(b.names[b.pick])}</b> ${am(b.odds)}<br><span class="mute">${esc(what(b, b.pick))} · ${esc(b.evn)} · ${esc(b.book)}</span></td><td class="${s?.u > 0 ? "W" : s?.u < 0 ? "L" : ""}">${s ? RN[s.r] + (s.r !== "?" ? " " + units(s.u) : "") : `<span class="mute">Open</span>`}</td><td><select data-man="${esc(k)}" aria-label="Set result" style="width:auto">${[["", "Auto"], ["W", "Won"], ["L", "Lost"], ["P", "Push/void"]].map(([v, x]) => `<option value="${v}" ${(b.man || "") === v ? "selected" : ""}>${x}</option>`).join("")}</select> <button class="btn" data-del="${esc(k)}" aria-label="Delete">✕</button></td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  if ($("#t-all")) $("#t-all").onclick = () => { view.all = true; renderTracker(); };
+  $("#t-tracker").querySelectorAll("[data-man]").forEach(x => x.onchange = () => { const b = S.bets[x.dataset.man]; b.man = x.value || undefined; b.ts = new Date().toISOString(); save(); renderTracker(); });
+  $("#t-tracker").querySelectorAll("[data-del]").forEach(x => x.onclick = () => { S.bets[x.dataset.del] = { del:true, ts:new Date().toISOString() }; save(); renderTracker(); renderQueue(); });
 }
 
 // ---------- settings ----------
 function repoGuess() { const m = location.hostname.match(/^([^.]+)\.github\.io$/), p = location.pathname.split("/").filter(Boolean)[0]; return m && p ? `${m[1]}/${p}` : "ethano1323/PGA-Edge"; }
 function renderSettings() {
   const s = S.settings;
-  $("#t-settings").innerHTML = `<div class="card"><b>Edge needed for a play</b><div class="grid">${[["match", "Matchups and 3-balls (%)"], ["finish", "Top finishes and cut (%)"], ["win", "Winner and R1 leader (%)"], ["log", "Log matchups from (%)"]].map(([k, t]) => `<div><label>${t}</label><input type="number" min="0" data-bar="${k}" value="${s.bars[k]}"></div>`).join("")}<div><label>Dollars per unit</label><input id="s-unit" type="number" value="${s.unit}"></div></div></div>
-  <div class="card"><b>Cross-device sync</b><p class="mute">Saves bets and injury flags to a private gist. Your token from the other sites works if it has <i>Gists: Read and write</i>. It's stored only in this browser.</p><label>GitHub token</label><input id="s-token" type="password" value="${esc(s.token || "")}" placeholder="github_pat_…"><div class="btns"><button class="btn pri" id="s-go">Save and sync now</button></div><div class="mute" id="s-sync">${esc(s.syncMsg || "")}</div></div>
+  $("#t-settings").innerHTML = `<div class="card"><b>Edge needed for a play</b><div class="grid">${[["match", "Matchups and 3-balls (%)"], ["finish", "Top finishes and cut (%)"], ["win", "Winner and R1 leader (%)"], ["log", "Log matchups from (%)"]].map(([k, t]) => `<div><label>${t}</label><input type="number" min="0" data-bar="${k}" value="${s.bars[k]}"></div>`).join("")}</div><p class="mute">These change what you see under Check lines, Golfers and This round. The automatic tracker always uses 10 / 15 / 25, so its record stays a fair test.</p></div>
+  <div class="card"><b>Cross-device sync</b><p class="mute">Saves typed lines and injury flags to a private gist. The automatic tracker is already the same on every device. Your token from the other sites works if it has <i>Gists: Read and write</i>. It's stored only in this browser.</p><label>GitHub token</label><input id="s-token" type="password" value="${esc(s.token || "")}" placeholder="github_pat_…"><div class="btns"><button class="btn pri" id="s-go">Save and sync now</button></div><div class="mute" id="s-sync">${esc(s.syncMsg || "")}</div></div>
   <div class="card"><b>↻ Refresh now</b><p class="mute">Runs the update right away. The token also needs <i>Actions: Read and write</i> on this repo.</p><label>Repository</label><input id="s-repo" value="${esc(s.repo || repoGuess())}"><div class="btns"><button class="btn pri" id="s-ref">↻ Refresh prices</button><button class="btn" id="s-build">Rebuild ratings</button></div><div class="mute" id="s-msg"></div></div>
-  <div class="card"><b>Backup</b><div class="btns"><button class="btn" id="s-csv">Download bets (CSV)</button></div></div>`;
+  <div class="card"><b>Backup</b><div class="btns"><button class="btn" id="s-csv">Download the tracker (CSV)</button></div></div>`;
   document.querySelectorAll("[data-bar]").forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v) && v >= 0) { s.bars[i.dataset.bar] = v; save(false); renderAll(); } });
-  $("#s-unit").onchange = e => { s.unit = parseFloat(e.target.value) || 10; save(false); renderTracker(); };
   const keep = () => { s.token = $("#s-token").value.trim(); s.repo = $("#s-repo").value.trim(); save(false); };
   $("#s-go").onclick = () => { keep(); pullSync(true); }; $("#s-ref").onclick = () => { keep(); dispatch("update"); }; $("#s-build").onclick = () => { keep(); dispatch("build"); };
-  $("#s-csv").onclick = () => { const q = v => { let t = String(v ?? ""); if (/^[=+@]/.test(t) && isNaN(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }, rows = [["event", "start", "market", "round", "pick", "against", "odds", "book", "model_prob", "ev", "type", "real", "result", "units"], ...open().map(([, b]) => { const r = settle(b); return [b.evn, b.start.slice(0, 10), MK[b.m], b.m === "rm" || b.m === "b3" ? b.r : "", b.names[b.pick], b.ids.filter(i => i !== b.pick).map(i => b.names[i]).join(" / "), b.odds, b.book, b.p, b.e, b.kind, b.real, r?.r || "open", r?.u ?? ""]; })];
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], {type:"text/csv"})); a.download = "pga-edge-bets.csv"; a.click(); };
+  $("#s-csv").onclick = () => { const q = v => { let t = String(v ?? ""); if (/^[=+@]/.test(t) && isNaN(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }, rows = [["source", "event", "start", "market", "round", "pick", "against", "odds", "model_value", "ev", "type", "logged", "units"], ...A.plays.map(p => ["automatic", p.evn, p.start.slice(0, 10), MK[p.m], p.r || "", nm(p), p.ids.filter(i => i !== p.pick).map(i => p.names[i]).join(" / "), p.odds, p.p, p.e, p.kind, p.t, p.u ?? ""]), ...open().map(([, b]) => { const s = settle(b); return ["typed, " + b.book, b.evn, b.start.slice(0, 10), MK[b.m], b.m === "rm" || b.m === "b3" ? b.r : "", b.names[b.pick], b.ids.filter(i => i !== b.pick).map(i => b.names[i]).join(" / "), b.odds, b.p, b.e, b.kind, b.ts, s && s.r !== "?" ? s.u : ""]; })];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], {type:"text/csv"})); a.download = "pga-edge-tracker.csv"; a.click(); };
 }
 const GH = (p, o = {}) => fetch("https://api.github.com" + p, { ...o, headers:{ Authorization:"Bearer " + S.settings.token, Accept:"application/vnd.github+json" } });
 async function findGist() { if (S.settings.gist) return S.settings.gist; const r = await GH("/gists?per_page=100"); if (!r.ok) throw new Error("token rejected (" + r.status + ")"); let g = (await r.json()).find(x => x.files?.[GIST]);
@@ -312,11 +325,11 @@ async function dispatch(mode) { const el = $("#s-msg"), s = S.settings; if (!s.t
 function renderHow() { $("#t-how").innerHTML = `<div class="card"><p><b>1. Rating.</b> Each golfer's strokes per round vs. this field: long-run skill, plus the nine factors that held up in both 2014–19 and 2020–26 (form, last event, driving trend, hot putting as a fade, course fit, course history, rest, playing last week, newcomers). LIV and DP World rounds count.</p>
   <p><b>2. Tee time and wind.</b> Early times in rounds 1–2 and lighter wind help. Wind is worth 1.56 strokes per 10 mph, cut by 20–40% because it's a forecast.</p><p><b>3. 20,000 simulated tournaments</b> set every price, with the cut, ties and dead heats. After each round the real scores go in, and this week's form moves the rating slightly.</p>
   <p><b>4. The edge.</b> "Bet at" is the worst price that still clears your bar. "EV if the truth is halfway" averages the model with the book's no-vig line, which is a fairer guess of the real edge.</p>
-  <p><b>Paper trading.</b> The ratings are backtested. The betting edge isn't, because no free matchup odds history exists. That's what the Tracker is for.</p>
+  <p><b>5. The automatic tracker.</b> The model checks live Kalshi golf prices on its own. A bet that clears the bar at two checks in a row is logged at that price, then sent to Discord. Tournament bets run from Tuesday to the first tee time, round bets until the group tees off. Kalshi is used only as a price source; compare "at your books" with your own sportsbooks.</p><p><b>Paper trading.</b> The ratings are backtested. The betting edge isn't, because no free matchup odds history exists. That's what the Tracker is for.</p>
   <p class="mute">Not covered: injury news (use the 🚑 flag), live betting, and strokes gained by category during the week (shot data arrives on Mondays). ${D?.data_through ? `Ratings built ${ct(D.ratings_built)} CT. Scores through the event starting ${day(D.data_through)}, shot data through ${day(D.shots_through)}.` : ""}</p><p class="mute">For entertainment and research. Not financial advice.</p></div>`; }
 
-async function getData() { const r = await fetch("data/site.json?t=" + Date.now(), {cache:"no-store"}); if (!r.ok) throw new Error("No data yet. On GitHub, run Actions → PGA live → build."); D = await r.json(); if (D.golfers) { D.golfers.forEach(g => g.n = norm(g.name)); D.byId = Object.fromEntries(D.golfers.map(g => [g.id, g])); D.pos = Object.fromEntries(D.golfers.map((g, i) => [g.id, i])); Q = Q.filter(L => L.ids.every(i => D.byId[i])); $("#names").innerHTML = D.golfers.filter(g => g.alive).map(g => `<option value="${esc(g.name)}">`).join(""); } }
-function renderAll() { const keep = document.activeElement?.closest?.("#t-lines"); if (!keep) renderLines(); renderGolfers(); renderRound(); renderBets(); renderTracker(); renderHow(); }
+async function getData() { const r = await fetch("data/site.json?t=" + Date.now(), {cache:"no-store"}); if (!r.ok) throw new Error("No data yet. On GitHub, run Actions → PGA live → build."); D = await r.json(); try { const q = await fetch("data/plays.json?t=" + Date.now(), {cache:"no-store"}); if (q.ok) A = await q.json(); } catch (e) {} if (D.golfers) { D.golfers.forEach(g => g.n = norm(g.name)); D.byId = Object.fromEntries(D.golfers.map(g => [g.id, g])); D.pos = Object.fromEntries(D.golfers.map((g, i) => [g.id, i])); Q = Q.filter(L => L.ids.every(i => D.byId[i])); $("#names").innerHTML = D.golfers.filter(g => g.alive).map(g => `<option value="${esc(g.name)}">`).join(""); } }
+function renderAll() { const keep = document.activeElement?.closest?.("#t-lines"); if (!keep) renderLines(); renderPlays(); renderGolfers(); renderRound(); renderTracker(); renderHow(); }
 async function start() { renderSettings(); try { await getData(); const e = D.event; $("#updated").innerHTML = `<b>${esc(e.name)}</b> · ${e.state === "post" ? "final" : D.done ? `round ${D.done} complete` : "starts " + day(e.start)}${e.courses ? " · " + esc(e.courses.map(c => c.name).join(", ")) : ""} · updated ${ct(D.updated)} CT`; } catch (x) { $("#updated").textContent = x.message; } renderAll(); await loadResults(); }
 start().then(() => pullSync(false)); setInterval(async () => { try { await getData(); renderAll(); loadResults(); } catch (e) {} }, 10 * 60 * 1000);
 </script>

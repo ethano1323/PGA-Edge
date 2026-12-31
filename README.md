@@ -1,7 +1,30 @@
-# PGA Edge Model, v1.0
+# PGA Edge Model, v1.1
 
 A paper-trading site for PGA betting: type in a line, get a fair price, a "bet at X or better" number, the reasons, and automatic grading. Free data, no API keys.
 **The ratings are backtested. The betting edge is not** (no free matchup odds history exists), so treat every play as paper until the Tracker says PROVEN.
+
+## New in v1.1: plays log themselves
+- **The model now finds plays on its own.** It reads live golf prices from Kalshi's free public API (no key), logs every bet that clears the bar, then sends it to Discord. You click nothing.
+- **The tracker counts every one of them,** whether or not you bet it: 1u at the price when it was logged, fee included. Nothing is removed later. Kalshi's own settlement grades it.
+- **Lines you type also log themselves** when they qualify, in a separate table.
+- The My bets tab and the "I bet this for real" button are gone.
+
+**Why Kalshi?** Your sportsbooks don't offer a free, permitted price feed for golf. Kalshi is only the price source; you never need an account. Each alert also shows the price to look for at your own books, which allows for books cutting top-finish payouts on ties.
+
+### Upgrading from v1.0 (5 minutes)
+1. **Add file -> Upload files** -> drag in `index.html`, `README.md` and the `scripts` folder -> **Commit**.
+2. Open `.github/workflows/live.yml` -> pencil icon -> select all -> paste the new `live.yml` -> **Commit**.
+3. **Actions -> PGA live -> Run workflow** -> **update**. A green check means it's working.
+
+### Rules (fixed, so the record stays a fair test)
+| | |
+|---|---|
+| Edge needed | Matchups and 3-balls 10%, top finishes and cut 15%, winner and round 1 leader 25% |
+| Confirmed | The edge has to hold at two checks in a row, at least 10 minutes apart |
+| When | Tournament bets: Tuesday until the first tee time. Round matchups and 3-balls: until the group tees off. Never during play |
+| Usable price | Someone is offering at least $10 at it, and the gap between buy and sell prices is small |
+| Logged, not sent | Matchups at 5-10%, to learn where the bar belongs |
+| Backup grading | If Kalshi hasn't settled a week after the event starts, the final scores decide it |
 
 ## Set up the site (about 10 minutes)
 1. **Upload.** In your `PGA-Edge` repo: **Add file -> Upload files** -> drag in everything from the unzipped folder, keeping the folders -> **Commit**. Let it replace the old files. `data/history.parquet` (4 MB) must be included.
@@ -15,10 +38,10 @@ A paper-trading site for PGA betting: type in a line, get a fair price, a "bet a
 ## Your week
 | When | You do |
 |---|---|
-| **Tue / Wed** | **Golfers** tab: compare the "Bet at" prices to your books for top finishes, cut and winner. **Check lines**: type or paste matchups. Save what qualifies. |
+| **Tue / Wed** | **Golfers** tab: compare the "Bet at" prices to your books for top finishes, cut and winner. **Plays** tab and Discord: what the model found. **Check lines**: type or paste matchups from your books. |
 | **Before each round** | **This round** tab: wind note and real groups with "Bet at" prices. Next-round prices are ready after the last group finishes. |
 | **Injury news** | Golfers tab -> tap the name -> 🚑. His plays disappear. |
-| **After** | Nothing. Bets grade themselves. If a golfer withdraws, the bet says *Needs your call*, since books settle that differently. |
+| **After** | Nothing. The tracker grades itself and posts a recap to Discord. |
 
 ### Pasting lines
 ```
@@ -34,14 +57,15 @@ Burns -110 / Cameron Young -110
 | Top 5/10/20, make/miss cut | 15% | Bigger book margins; other published tests found no profit backing golfers here |
 | Winner, Round 1 leader | 25% | Longest odds, largest margins |
 
-**PROVEN** = 100+ graded plays in that market, a profit, and z of 2.5 or more.
+**PROVEN** = 100+ graded plays in that market over 10+ tournaments, with z of 2.5 or more. z treats each tournament as one result, because bets in the same week win and lose together.
 
 ## What runs when (Central time)
 | Job | When |
 |---|---|
 | Ratings rebuild | Monday 4:20 PM, Tuesday and Wednesday 6:20 AM |
-| Field, tee times, wind | Monday-Wednesday, 4 times a day |
-| Scores and next-round prices | Thursday-Sunday, every 30 minutes, 5 AM to midnight |
+| Field, tee times, wind | Monday, 4 times a day |
+| Prices and new plays | Tuesday-Wednesday, every 30 minutes, 7 AM to 10 PM |
+| Scores, next-round prices and new plays | Thursday-Sunday, every 30 minutes, 5 AM to midnight |
 
 GitHub often starts scheduled jobs 5-30 minutes late. Use **Refresh** on the site if you're in a hurry. (Times are an hour later in summer.)
 
@@ -84,6 +108,7 @@ Add `.github/workflows/factor_test.yml` by hand like the live one, then **Action
 | `index.html` | The site |
 | `scripts/live_build.py` | Rebuilds ratings for this week's course |
 | `scripts/live_update.py` | Field, scores, wind, simulations, results, alerts |
+| `scripts/market.py` | Automatic plays: Kalshi prices, logging, alerts, grading |
 | `scripts/espn.py`, `scripts/courses.py` | ESPN reader; course matching |
 | `data/history.parquet` | Every rated round through 2025, plus LIV and DP World |
 | `scripts/fetch.py` | Downloads hole, shot, tee-time and yardage files |
@@ -103,6 +128,7 @@ Add `.github/workflows/factor_test.yml` by hand like the live one, then **Action
 | Site says *No data yet* | Run step 5. |
 | **STOPPED: missing from the repo** | The line names the file. Upload it into that folder. |
 | **STOPPED: ESPN's calendar didn't answer** | The next run tries again. |
+| Plays tab says *Automatic prices unavailable* | Kalshi didn't answer. The next check tries again; nothing already logged is lost. |
 | A price looks wrong | Check the golfer's reasons, the yellow notes at the top, and injury news. If it still looks off, send Claude a screenshot. |
 | **STOPPED: could not download** | GitHub hiccup. Run it again. |
 | **STOPPED: rounds_ext.csv / weather_history.csv is not available** | The public repo hosting it moved. Send Claude the line. |
