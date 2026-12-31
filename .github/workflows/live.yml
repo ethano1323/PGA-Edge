@@ -4,7 +4,9 @@ on:
   schedule:
     - cron: "20 22 * * 1"            # Monday 4:20 PM CST: rebuild ratings (shot data lands Monday)
     - cron: "20 12 * * 2,3"          # Tuesday, Wednesday 6:20 AM CST: rebuild ratings
-    - cron: "50 14,17,20,23 * * 1-3" # Monday-Wednesday: field, tee times, wind
+    - cron: "50 14,17,20,23 * * 1"   # Monday: field, tee times, wind
+    - cron: "15,45 13-23 * * 2,3"    # Tuesday, Wednesday every 30 minutes, 7 AM-6 PM CST: prices and new plays
+    - cron: "15,45 0-3 * * 3,4"      # ... and Tuesday, Wednesday evening
     - cron: "10,40 11-23 * * 4-6,0"  # Thursday-Sunday, every 30 minutes, 5 AM-6 PM CST
     - cron: "10,40 0-5 * * 5,6,0,1"  # ... and into the night, so next-round prices are ready
   workflow_dispatch:
@@ -55,7 +57,7 @@ jobs:
         run: |
           git config user.name "pga-edge-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in data/site.json data/ratings.json data/alerts_state.json data/espn_rounds.csv data/results data/forecasts; do
+          for f in data/plays.json data/site.json data/ratings.json data/alerts_state.json data/espn_rounds.csv data/results data/forecasts; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -q -m "live $(date -u +%FT%H:%M)" || { echo "nothing new"; exit 0; }
